@@ -483,6 +483,27 @@ body.inv .authby{color:#F4F4FA}
 /* ---------- event details (notes, location, phone, link) ---------- */
 .moretoggle{display:block;width:100%;text-align:right;padding:11px 14px;margin:-2px 0 12px;border-radius:14px;border:1px dashed var(--line);color:var(--accent);font-weight:600;font-size:14px}
 .moretoggle[hidden],.more[hidden]{display:none}
+/* ---------- time picker: two wheels + typing ---------- */
+input.tinput{direction:ltr;text-align:center!important;cursor:pointer;font-variant-numeric:tabular-nums;min-height:46px;caret-color:transparent}
+.tpwrap{position:fixed;inset:0;z-index:90;display:none;align-items:flex-end;justify-content:center;background:rgba(3,3,8,.35)}
+.tpwrap.open{display:flex;animation:fade .15s}
+@media(min-width:600px){.tpwrap{align-items:center}}
+.tp{width:min(320px,calc(100% - 24px));margin-bottom:calc(16px + env(safe-area-inset-bottom));background:#1C1B26;color:#F4F4FA;border:1px solid rgba(167,139,250,.6);border-radius:22px;padding:14px 14px 12px;box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 22px rgba(139,92,246,.35);animation:up .22s cubic-bezier(.2,.9,.3,1.2)}
+.tphead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.tphead b{font-size:15px;font-weight:700}
+.tptype{width:110px;text-align:center;direction:ltr;font:600 22px 'Rubik',sans-serif;font-variant-numeric:tabular-nums;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:6px 8px;outline:none}
+.tptype:focus{border-color:#8B5CF6;box-shadow:0 0 0 3px rgba(139,92,246,.3)}
+.tpwheels{position:relative;display:flex;justify-content:center;gap:4px;direction:ltr;height:200px;user-select:none;-webkit-user-select:none}
+.tpwheels::before{content:"";position:absolute;left:0;right:0;top:80px;height:40px;border-radius:12px;background:rgba(255,255,255,.08);pointer-events:none}
+.tpwheels::after{content:":";position:absolute;left:50%;top:80px;line-height:40px;transform:translateX(-50%);font-size:24px;font-weight:600;color:#C4B5FD;pointer-events:none}
+.tpcol{width:90px;height:200px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:80px 0;box-sizing:border-box;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);touch-action:pan-y;overscroll-behavior:contain}
+.tpcol::-webkit-scrollbar{display:none}
+.tpcol div{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font-size:22px;font-variant-numeric:tabular-nums;color:rgba(244,244,250,.45);cursor:pointer}
+.tpcol div.on{color:#fff;font-size:26px;font-weight:600}
+.tpbtns{display:flex;gap:8px;margin-top:10px}
+.tpbtns button{flex:1;padding:12px;border-radius:13px;font-weight:700;font-size:15px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#F4F4FA}
+.tpbtns .ok{background:#8B5CF6;border:none;color:#fff}
+.tphint{font-size:11.5px;color:#9A9DB0;text-align:center;margin-top:8px}
 .legal{font-size:12.5px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.6}
 .legal a{color:inherit;text-decoration:underline}
 .authlegal{margin-top:14px;max-width:320px;margin-inline:auto}
@@ -610,8 +631,8 @@ h1 .hi .hie{font-size:14px;line-height:1}
   <div class="sheet">
     <h2>הגדרות</h2>
     <div class="row">
-      <div class="field"><label>אימונים בשבוע</label><input type="number" min="1" max="7" id="sGoal"></div>
-      <div class="field"><label>אורך אימון (דקות)</label><input type="number" min="15" max="240" step="15" id="sDur"></div>
+      <div class="field"><label>אימונים בשבוע</label><input type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="7" id="sGoal"></div>
+      <div class="field"><label>אורך אימון (דקות)</label><input type="number" inputmode="numeric" pattern="[0-9]*" min="15" max="240" step="15" id="sDur"></div>
     </div>
     <div class="row">
       <div class="field"><label>הכי מוקדם</label><input type="time" dir="ltr" id="sFrom"></div>
@@ -2335,6 +2356,78 @@ function maybeOnboard(){
 }
 setInterval(renderHello,5*60*1000);
 if(/\.netlify\.app$/i.test(location.hostname))document.body.classList.add('nl');
+
+/* ---------- time picker: tap a time field → small window with two wheels (hours, minutes) + typing ---------- */
+const TP={el:null,target:null,h:0,m:0,t:null};
+// "930" → "09:30", "19" → "19:00", "1930" → "19:30"; null when it can't be a time
+function parseTyped(v){
+  const d=String(v||'').replace(/\D/g,'');if(!d)return null;
+  let h,m;
+  if(d.length<=2){h=+d;m=0}else if(d.length===3){h=+d[0];m=+d.slice(1)}else{h=+d.slice(0,2);m=+d.slice(2,4)}
+  if(h>23||m>59)return null;
+  return pad(h)+':'+pad(m);
+}
+function tpBuild(){
+  const w=document.createElement('div');w.className='tpwrap';w.id='tpWrap';
+  const col=(n,id)=>`<div class="tpcol" id="${id}">${Array.from({length:n},(_,i)=>`<div data-v="${i}">${pad(i)}</div>`).join('')}</div>`;
+  w.innerHTML=`<div class="tp" role="dialog" aria-label="בחירת שעה">
+    <div class="tphead"><b>בחירת שעה</b><input class="tptype" id="tpType" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="הקלדת שעה"></div>
+    <div class="tpwheels">${col(24,'tpH')}${col(60,'tpM')}</div>
+    <div class="tpbtns"><button class="ok" id="tpOk">אישור</button><button id="tpCancel">ביטול</button></div>
+    <div class="tphint">גוללים את הגלגלים, או לוחצים על השעה למעלה ומקלידים</div>
+  </div>`;
+  document.body.appendChild(w);TP.el=w;
+  const onScroll=(c,key)=>{c.addEventListener('scroll',()=>{clearTimeout(c._t);c._t=setTimeout(()=>{
+    const i=Math.max(0,Math.min(c.children.length-1,Math.round(c.scrollTop/40)));TP[key]=i;tpMark();
+    if(document.activeElement!==$('tpType'))$('tpType').value=pad(TP.h)+':'+pad(TP.m);
+  },70)},{passive:true})};
+  onScroll($('tpH'),'h');onScroll($('tpM'),'m');
+  w.addEventListener('click',e=>{
+    if(e.target===w){tpClose();return}
+    const it=e.target.closest('.tpcol div');
+    if(it){const c=it.parentElement;c.scrollTo({top:+it.dataset.v*40,behavior:'smooth'})}
+  });
+  $('tpType').addEventListener('input',e=>{
+    const t=e.target;let d=t.value.replace(/\D/g,'').slice(0,4);
+    t.value=d.length>2?d.slice(0,2)+':'+d.slice(2):d;           // type 1930 → 19:30
+    const p=d.length>=3?parseTyped(d):null;if(p)tpSet(p,true);
+  });
+  $('tpType').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();tpOk()}});
+  $('tpOk').onclick=tpOk;$('tpCancel').onclick=tpClose;
+}
+function tpMark(){[['tpH',TP.h],['tpM',TP.m]].forEach(([id,v])=>[...$(id).children].forEach((d,i)=>d.classList.toggle('on',i===v)))}
+function tpSet(hhmm,smooth){
+  const [h,m]=hhmm.split(':').map(Number);TP.h=h;TP.m=m;tpMark();
+  const b=smooth?'smooth':'auto';$('tpH').scrollTo({top:h*40,behavior:b});$('tpM').scrollTo({top:m*40,behavior:b});
+}
+function openTimePicker(inp){
+  if(!TP.el)tpBuild();
+  TP.target=inp;const v=okTime(inp.value)?normT(inp.value):'12:00';
+  TP.el.classList.add('open');$('tpType').value=v;
+  tpSet(v,false);setTimeout(()=>tpSet(v,false),30); // again after the window has its size
+  if(matchMedia('(hover:hover)').matches)setTimeout(()=>{$('tpType').focus();$('tpType').select()},50); // computer: type right away
+}
+function tpOk(){
+  const typed=parseTyped($('tpType').value);
+  const v=typed||pad(TP.h)+':'+pad(TP.m);
+  if(TP.target){TP.target.value=v;TP.target.dispatchEvent(new Event('input',{bubbles:true}));TP.target.dispatchEvent(new Event('change',{bubbles:true}))}
+  tpClose();
+}
+function tpClose(){if(TP.el)TP.el.classList.remove('open');if(document.activeElement)document.activeElement.blur();TP.target=null}
+// every time field in the app (also ones drawn later, like in the onboarding) becomes a picker field
+function enhanceTimeInputs(root=document){
+  root.querySelectorAll('input[type=time]').forEach(i=>{
+    const v=i.value;i.type='text';i.value=v;i.readOnly=true;i.classList.add('tinput');
+    i.setAttribute('inputmode','numeric');i.setAttribute('dir','ltr');if(!i.placeholder)i.placeholder='00:00';
+  });
+}
+enhanceTimeInputs();
+new MutationObserver(()=>{if(document.querySelector('input[type=time]'))enhanceTimeInputs()}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',e=>{const t=e.target.closest('input.tinput');if(t)openTimePicker(t)});
+document.addEventListener('keydown',e=>{
+  if(TP.el&&TP.el.classList.contains('open')&&e.key==='Escape'){e.stopPropagation();e.preventDefault();tpClose()}
+  else if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('tinput')){e.preventDefault();openTimePicker(e.target)}
+},true);
 document.querySelectorAll('.overlay>.sheet:not(.chatsheet)').forEach(sh=>{
   const b=document.createElement('button');b.className='xclose';b.title='סגור';b.setAttribute('aria-label','סגור');
   b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
