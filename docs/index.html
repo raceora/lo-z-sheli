@@ -297,6 +297,7 @@ body.inv .ymonth.cur h3{color:#7C3AED}
 @media(min-width:1100px){.mhol{display:none}#days.v-w .hol{font-size:11.5px;padding:4px 8px}}
 
 .row>*{min-width:0}
+input[type=time],input[type=date]{direction:ltr}
 .field input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;width:100%;text-align:center;min-height:46px;line-height:22px}
 .field input[type=time]::-webkit-date-and-time-value{text-align:center}
 
@@ -580,8 +581,8 @@ h1 .hi .hie{font-size:14px;line-height:1}
     <div class="field"><label>מה</label><input id="fTitle" placeholder="למשל: משמרת ערב"></div>
     <div class="field"><label>יום</label><div class="days7" id="dayChips"></div></div>
     <div class="row">
-      <div class="field"><label>מתחיל</label><input type="time" id="fStart"></div>
-      <div class="field"><label>נגמר</label><input type="time" id="fEnd"></div>
+      <div class="field"><label>מתחיל</label><input type="time" dir="ltr" id="fStart"></div>
+      <div class="field"><label>נגמר</label><input type="time" dir="ltr" id="fEnd"></div>
     </div>
     <div class="hint">משמרת שנגמרת אחרי חצות? פשוט שים שעת סיום קטנה יותר (למשל 18:00 עד 01:00).</div>
     <button type="button" class="moretoggle" id="moreBtn">＋ פרטים נוספים <small>הערות, מיקום, טלפון, קישור</small></button>
@@ -613,10 +614,10 @@ h1 .hi .hie{font-size:14px;line-height:1}
       <div class="field"><label>אורך אימון (דקות)</label><input type="number" min="15" max="240" step="15" id="sDur"></div>
     </div>
     <div class="row">
-      <div class="field"><label>הכי מוקדם</label><input type="time" id="sFrom"></div>
-      <div class="field"><label>הכי מאוחר לסיום</label><input type="time" id="sTo"></div>
+      <div class="field"><label>הכי מוקדם</label><input type="time" dir="ltr" id="sFrom"></div>
+      <div class="field"><label>הכי מאוחר לסיום</label><input type="time" dir="ltr" id="sTo"></div>
     </div>
-    <div class="hint">"שבץ לי אימונים" מחפש חלון פנוי בטווח הזה, לא שם אימון בצמוד למשמרת או לערב עם בת הזוג, ומשתדל לא לשים שני אימונים בימים רצופים.</div>
+    <div class="hint">"שבץ לי אימונים" מחפש חלון פנוי בטווח הזה, לא שם אימון בצמוד למשמרת או לזמן זוגי ומשפחתי, ומשתדל לא לשים שני אימונים בימים רצופים.</div>
     <div class="field" style="margin-top:6px"><label>🗓️ חגים וימים מיוחדים</label>
       <label class="checkrow" style="margin:0 0 6px"><input type="checkbox" id="sHol"> להציג חגים וימים מיוחדים ביומן</label>
       <div id="hiddenHols"></div>
@@ -624,7 +625,7 @@ h1 .hi .hie{font-size:14px;line-height:1}
     <div class="field" style="margin-top:6px"><label>🙋 הפרטים שלי</label>
       <div class="row">
         <div class="field" style="margin-bottom:8px"><input id="sName" placeholder="שם מלא" autocomplete="name"></div>
-        <div class="field" style="margin-bottom:8px"><input type="date" id="sBirth" title="תאריך לידה"></div>
+        <div class="field" style="margin-bottom:8px"><input type="date" dir="ltr" id="sBirth" title="תאריך לידה"></div>
       </div>
       <div class="chips" id="sGender"><button class="chip" data-g="m" style="--c:var(--accent)">פנה אליי בלשון זכר</button><button class="chip" data-g="f" style="--c:var(--accent)">פני אליי בלשון נקבה</button></div>
       <div class="hint" style="margin-top:8px">יום ההולדת מופיע ביומן בכל שנה 🎂</div>
@@ -709,7 +710,7 @@ const TYPES={
   shift:{label:'משמרת',emoji:'🍽️',c:'var(--shift)',def:'משמרת'},
   business:{label:'עסק',emoji:'💼',c:'var(--business)',def:'עבודה על העסק'},
   workout:{label:'אימון',emoji:'💪',c:'var(--workout)',def:'אימון'},
-  partner:{label:'בת הזוג',emoji:'❤️',c:'var(--partner)',def:'ערב עם בת הזוג'},
+  partner:{label:'זוגיות ומשפחה',emoji:'❤️',c:'var(--partner)',def:'זמן עם האנשים שלי'},
   other:{label:'אחר',emoji:'📌',c:'var(--other)',def:''}
 };
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
@@ -787,6 +788,9 @@ const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 const toTime=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
 const span=e=>{const s=toMin(e.start);let en=toMin(e.end);if(en<=s)en+=1440;return [s,en]};
 const hrs=m=>{const h=m/60;return (Math.round(h*10)/10).toString()};
+// times in Hebrew text: keep "07:30–15:30" in that order (without this, RTL shows it as 15:30–07:30)
+const trange=(a,b)=>'⁦'+a+'–'+b+'⁩';
+const ltrTimes=t=>String(t||'').replace(/\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}/g,m=>'⁦'+m+'⁩');
 /* extra event details: notes, location, phone, link */
 const DETAIL_KEYS={notes:1000,location:200,phone:30,link:500};
 function detailsOf(o,forPatch){
@@ -970,7 +974,7 @@ function dayCard(d,ti,big){
       <button class="check" data-done="${e.id}" title="סמן כבוצע">${e.done?'✓':''}</button>
       <div class="evbody">
         <div class="evtitle">${esc(e.title||T.label)}</div>
-        <div class="evmeta"><span class="tlabel">${isReminder(e)?'🔔 תזכורת':T.label}</span> · ${isReminder(e)?e.start:`${e.start}–${e.end}`}${e.recurring?' · <span class="rep">🔁 כל שבוע</span>':''}${bad.has(e.id)?' · <span class="warn">מתנגש!</span>':''}</div>
+        <div class="evmeta"><span class="tlabel">${isReminder(e)?'🔔 תזכורת':T.label}</span> · ${isReminder(e)?e.start:trange(e.start,e.end)}${e.recurring?' · <span class="rep">🔁 כל שבוע</span>':''}${bad.has(e.id)?' · <span class="warn">מתנגש!</span>':''}</div>
         ${evExtras(e)}
       </div></div>`;
   });
@@ -1053,7 +1057,7 @@ function renderYear(){
     ${st('💪 אימונים שבוצעו',tot.wDone,'השנה')}
     ${st('🍽️ שעות משמרת',hrs(tot.shiftM),'עד היום')}
     ${st('💼 שעות על העסק',hrs(tot.bizM),'עד היום')}
-    ${st('❤️ ערבים עם בת הזוג',tot.partner,'עד היום')}
+    ${st('❤️ זמן זוגי ומשפחה',tot.partner,'עד היום')}
   </div><div class="ygrid">${months}</div>`;
 }
 const PHONE=window.matchMedia('(max-width:699px)');
@@ -1746,7 +1750,7 @@ const TOOLS=[
     if(hi-t>=duration_minutes)slots.push([t,hi]);
     return slots.filter(([a,b])=>b-a>=duration_minutes).map(([a,b])=>({from:toTime(a),to:toTime(b)}));
   }},
- {name:'add_event',description:'Add an event. type: shift (waiter shift), business, workout, partner (girlfriend), other. end earlier than start means past midnight. repeat_weekly=true makes it recur every week on that weekday.',
+ {name:'add_event',description:'Add an event. type: shift (work shift), business, workout, partner (time with partner or family), other. end earlier than start means past midnight. repeat_weekly=true makes it recur every week on that weekday.',
   inputSchema:{type:'object',properties:{date:{type:'string'},type:{type:'string',enum:['shift','business','workout','partner','other']},title:{type:'string',description:'short Hebrew title'},start:{type:'string'},end:{type:'string'},repeat_weekly:{type:'boolean'}},required:['date','type','title','start','end']},
   execute:(a)=>{
     const {type,title,start,end,repeat_weekly}=a;
@@ -1761,7 +1765,7 @@ const TOOLS=[
     }
     const {k,day}=locate(a.date);const data={type,title,day,start:normT(start),end:normT(end),...detailsOf(a),...(a.reminder?{reminder:true}:{})};let id;
     if(repeat_weekly){id='r-'+uid();state.recurring.push({id,...data})}else{id=uid();W(k).events.push({id,done:false,...data})}
-    actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${DAYS[day]} ${data.start}-${data.end}${repeat_weekly?' · כל שבוע':''}`);
+    actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${DAYS[day]} ${trange(data.start,data.end)}${repeat_weekly?' · כל שבוע':''}`);
     save();render();return {ok:true,id,conflicts:conflictsWith(id,k,day)};
   }},
  {name:'update_event',description:'Move or edit an event. Give the id and the date it currently occurs on. For a weekly-repeating event, by default only that one week changes (apply_to_all_weeks=true changes the template).',
@@ -1777,7 +1781,7 @@ const TOOLS=[
       const f=findEventWeek(id);if(!f)throw new Error('event not found');
       before={...f.e};f.w.events=f.w.events.filter(x=>x!==f.e);
       const {done,...rest}=f.e;after={...rest,...patch,day:tgt.day,id:'r-'+uid()};state.recurring.push(after);nid=after.id;
-      actLog.push(`🔁 ${TYPES[after.type].emoji} ${after.title}: מעכשיו כל ${DAYS[after.day]} ${after.start}-${after.end}`);
+      actLog.push(`🔁 ${TYPES[after.type].emoji} ${after.title}: מעכשיו כל ${DAYS[after.day]} ${trange(after.start,after.end)}`);
       save();render();return {ok:true,id:nid,conflicts:conflictsWith(nid,tgt.k,tgt.day)};
     }
     if(r){
@@ -1789,7 +1793,7 @@ const TOOLS=[
       before={...f.e};Object.assign(f.e,patch,{day:tgt.day});after=f.e;
       if(tgt.k!==f.k){f.w.events=f.w.events.filter(x=>x!==f.e);W(tgt.k).events.push(f.e)}
     }
-    actLog.push(`↔️ ${TYPES[after.type].emoji} ${after.title}: ${DAYS[before.day]} ${before.start} ← ${DAYS[after.day]} ${after.start}-${after.end}`);
+    actLog.push(`↔️ ${TYPES[after.type].emoji} ${after.title}: ${DAYS[before.day]} ${before.start} ← ${DAYS[after.day]} ${trange(after.start,after.end)}`);
     save();render();return {ok:true,id:nid,conflicts:conflictsWith(nid,tgt.k,tgt.day)};
   }},
  {name:'delete_event',description:'Delete an event occurrence. For a weekly-repeating event, by default only cancels that week; apply_to_all_weeks=true removes it permanently.',
@@ -2006,7 +2010,7 @@ function splitOptions(t){
   if(!/(^|\s)1[).]\s/.test(t)||!/\s2[).]\s/.test(t))return t;
   return t.replace(/[ \t]+([1-9])\)\s+/g,'\n$1) ').replace(/([?:])\n1\)/,'$1\n\n1)');
 }
-function md(t){return esc(splitOptions(t)).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}
+function md(t){return esc(ltrTimes(splitOptions(t))).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}
 function renderChat(){
   const box=$('msgs');
   if(!state.chat.length){
@@ -2215,7 +2219,7 @@ function drawOb(){
   if(step==='me'){
     body=`<div class="emo">👋</div><h2>נעים להכיר!</h2><div class="sub">כמה שאלות קצרות, כדי שהלו"ז ${ga('והעוזר','והעוזרת')} ירגישו כאילו נבנו רק בשבילך.</div>
     <div class="field"><label>שם מלא</label><input id="obName" value="${esc(a.name)}" placeholder="למשל: מתן כהן" autocomplete="name"></div>
-    <div class="field"><label>תאריך לידה 🎂 (ייכנס ליומן בכל שנה)</label><input type="date" id="obBirth" value="${esc(a.birth)}" max="${dkey(new Date())}"></div>
+    <div class="field"><label>תאריך לידה 🎂 (ייכנס ליומן בכל שנה)</label><input type="date" dir="ltr" id="obBirth" value="${esc(a.birth)}" max="${dkey(new Date())}"></div>
     <div class="obq">איך לפנות אליך?</div>
     <div class="obpick" data-pick="gender"><button data-v="m" class="${a.gender==='m'?'on':''}"><span>🙋‍♂️</span>אתה<small>לשון זכר</small></button><button data-v="f" class="${a.gender==='f'?'on':''}"><span>🙋‍♀️</span>את<small>לשון נקבה</small></button></div>
     <div class="oberr" id="obErr"></div>`;
@@ -2236,8 +2240,8 @@ function drawOb(){
     skip=true;
   }else if(step==='rhythm'){
     body=`<div class="emo">⏰</div><h2>הקצב שלך</h2><div class="sub">מתי היום שלך מתחיל ונגמר, ומה קבוע אצלך בשבוע.</div>
-    <div class="row"><div class="field"><label>מתחיל${G('','ה')} את היום</label><input type="time" id="obFrom" value="${esc(a.from)}"></div><div class="field"><label>מסיים${G('','ת')} את היום</label><input type="time" id="obTo" value="${esc(a.to)}"></div></div>
-    <div class="field"><label>דברים קבועים בשבוע (${ga('העוזר יכניס','העוזרת תכניס')} אותם ליומן)</label><textarea id="obFixed" rows="3" placeholder="למשל: שלישי בערב עם בת הזוג, חוג ביום ב׳ ב-18:00">${esc(a.fixed)}</textarea></div>`;
+    <div class="row"><div class="field"><label>מתחיל${G('','ה')} את היום</label><input type="time" dir="ltr" id="obFrom" value="${esc(a.from)}"></div><div class="field"><label>מסיים${G('','ת')} את היום</label><input type="time" dir="ltr" id="obTo" value="${esc(a.to)}"></div></div>
+    <div class="field"><label>דברים קבועים בשבוע (${ga('העוזר יכניס','העוזרת תכניס')} אותם ליומן)</label><textarea id="obFixed" rows="3" placeholder="למשל: חוג ביום ב׳ ב-18:00, ארוחת שישי עם המשפחה">${esc(a.fixed)}</textarea></div>`;
     skip=true;
   }else if(step==='style'){
     body=`<div class="emo">🎯</div><h2>מה הכי חשוב לך?</h2><div class="sub">מה ${G('היית רוצה','היית רוצה')} שהלו"ז יעשה בשבילך.</div>
