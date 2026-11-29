@@ -813,8 +813,10 @@ function items(day,k=wk()){
   const ev=w.events.filter(e=>e.day===day);
   return [...rec,...ev].sort((a,b)=>toMin(a.start)-toMin(b.start));
 }
+// a reminder ("drink water", "take a pill") is a moment, not a block of time: it may sit on top of a shift
+const isReminder=e=>!!e&&(e.reminder===true||(()=>{const [a,b]=span(e);return b-a<=10})());
 function conflictsOf(list){
-  const bad=new Set();
+  const bad=new Set();list=list.filter(e=>!isReminder(e));
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
     const [a1,a2]=span(list[i]),[b1,b2]=span(list[j]);
     if(a1<b2&&b1<a2){bad.add(list[i].id);bad.add(list[j].id)}
@@ -968,7 +970,7 @@ function dayCard(d,ti,big){
       <button class="check" data-done="${e.id}" title="סמן כבוצע">${e.done?'✓':''}</button>
       <div class="evbody">
         <div class="evtitle">${esc(e.title||T.label)}</div>
-        <div class="evmeta"><span class="tlabel">${T.label}</span> · ${e.start}–${e.end}${e.recurring?' · <span class="rep">🔁 כל שבוע</span>':''}${bad.has(e.id)?' · <span class="warn">מתנגש!</span>':''}</div>
+        <div class="evmeta"><span class="tlabel">${isReminder(e)?'🔔 תזכורת':T.label}</span> · ${isReminder(e)?e.start:`${e.start}–${e.end}`}${e.recurring?' · <span class="rep">🔁 כל שבוע</span>':''}${bad.has(e.id)?' · <span class="warn">מתנגש!</span>':''}</div>
         ${evExtras(e)}
       </div></div>`;
   });
@@ -1707,11 +1709,11 @@ function locate(dateStr){
 }
 const okTime=t=>/^\d{1,2}:\d{2}$/.test(t||'');
 const normT=t=>{const [h,m]=t.split(':');return pad(+h)+':'+m};
-function pub(e,date){return {id:e.id,date,weekday:DAYS[e.day],type:e.type,title:e.title,start:e.start,end:e.end,repeats_weekly:!!e.recurring,done:!!e.done,...detailsOf(e)}}
+function pub(e,date){return {id:e.id,date,weekday:DAYS[e.day],type:e.type,title:e.title,start:e.start,end:e.end,repeats_weekly:!!e.recurring,done:!!e.done,...detailsOf(e),...(isReminder(e)?{reminder:true}:{})}}
 function conflictsWith(id,k,day){
-  const list=items(day,k);const me=list.find(e=>e.id===id);if(!me)return [];
+  const list=items(day,k);const me=list.find(e=>e.id===id);if(!me||isReminder(me))return [];
   const [a,b]=span(me);
-  return list.filter(e=>e.id!==id&&(()=>{const [c,d]=span(e);return a<d&&c<b})()).map(e=>`${e.title} ${e.start}-${e.end} (id ${e.id}, ${e.type})`);
+  return list.filter(e=>e.id!==id&&!isReminder(e)&&(()=>{const [c,d]=span(e);return a<d&&c<b})()).map(e=>`${e.title} ${e.start}-${e.end} (id ${e.id}, ${e.type})`);
 }
 function findEventWeek(id){
   for(const [k,w] of Object.entries(state.weeks)){const e=w.events.find(x=>x.id===id);if(e)return {k,w,e}}
@@ -1753,11 +1755,11 @@ const TOOLS=[
     const days=repeat_weekly&&Array.isArray(a.days)?[...new Set(a.days.map(Number).filter(d=>d>=0&&d<=6))]:null;
     if(days&&days.length){
       const k0=dkey(weekStart(new Date()));
-      for(const day of days)state.recurring.push({id:'r-'+uid(),type,title,day,start:normT(start),end:normT(end),...detailsOf(a)});
+      for(const day of days)state.recurring.push({id:'r-'+uid(),type,title,day,start:normT(start),end:normT(end),...detailsOf(a),...(a.reminder?{reminder:true}:{})});
       actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${days.length===7?'כל יום':days.map(d=>DSHORT[d]).join(',')} ${normT(start)}-${normT(end)} · כל שבוע`);
       save();render();return {ok:true,conflicts:days.flatMap(d=>items(d,k0).filter(e=>e.title===title).flatMap(e=>conflictsWith(e.id,k0,d)))};
     }
-    const {k,day}=locate(a.date);const data={type,title,day,start:normT(start),end:normT(end),...detailsOf(a)};let id;
+    const {k,day}=locate(a.date);const data={type,title,day,start:normT(start),end:normT(end),...detailsOf(a),...(a.reminder?{reminder:true}:{})};let id;
     if(repeat_weekly){id='r-'+uid();state.recurring.push({id,...data})}else{id=uid();W(k).events.push({id,done:false,...data})}
     actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${DAYS[day]} ${data.start}-${data.end}${repeat_weekly?' · כל שבוע':''}`);
     save();render();return {ok:true,id,conflicts:conflictsWith(id,k,day)};
@@ -1810,7 +1812,7 @@ const TOOLS=[
 function detTxt(e){
   const d=detailsOf(e);const p=[];
   if(d.location)p.push('location: '+d.location);if(d.phone)p.push('phone: '+d.phone);if(d.link)p.push('link: '+d.link);if(d.notes)p.push('notes: '+d.notes.replace(/\s+/g,' ').slice(0,120));
-  return p.length?' {'+p.join('; ')+'}':'';
+  return (isReminder(e)?' (reminder)':'')+(p.length?' {'+p.join('; ')+'}':'');
 }
 function rangeText(from,days){
   const out=[];const today=dkey(new Date());
@@ -1896,6 +1898,7 @@ RULES
 - Leave 30 min buffer before/after shifts. Workouts inside the workout window, avoid consecutive days, avoid the 2 hours before a shift.
 - Never overlap events. If a requested time is taken: shifts and partner time are FIXED (don't move unless he explicitly asks); move flexible items (business/other/workout) to the nearest free slot and say so.
 - Only ask a question (with no actions) if something essential is truly missing, e.g. a shift with no hours at all. Otherwise decide and act.
+- Layout of "reply": when you offer choices, put EACH option on its own line, numbered "1)", "2)", "3)" (use \\n line breaks inside the JSON string), with the question on its own line before them. Separate different points with line breaks too. Never run options together in one paragraph.
 - When you are NOT sure what they mean, never fail silently: say in "reply" exactly which part is unclear and ask ONE short, specific question (offer 2-3 concrete options when you can, e.g. "כל יום ב-8:00, או רק בימי חול?"). actions [] in that case.
 
 CONVERSATION CONTEXT:
@@ -1906,6 +1909,9 @@ CONVERSATION CONTEXT:
 SIZE LIMIT (important, or your answer gets cut off):
 - At most 12 actions per answer. For the same weekly event on several weekdays use ONE add with "days" instead of one action per day.
 - Requests that would need many events a day (e.g. "drink water every 2 hours every day") are not a good fit for a calendar: do NOT create dozens of events. Suggest something smaller (e.g. 3 fixed reminders a day: 10:00, 14:00, 18:00, every day) and ask if that works, actions [] until they agree.
+
+REMINDERS:
+- A reminder ("לשתות מים", "לקחת כדור", "להתקשר ל...", "תזכיר לי") is a moment, not a block of time: add it with "reminder":true, start = the reminder time, end = start + 5 minutes. Reminders MAY sit on top of shifts and other events; they are never a conflict, so don't move them or warn about overlaps because of them.
 
 EVENT DETAILS:
 - Events can have optional "notes" (description), "location", "phone" and "link". Fill them when the user gives such details (an address, a phone number, a Zoom/website link, "לזכור להביא..."). Keep the title short and put the extra info in these fields.
@@ -1928,7 +1934,7 @@ COACHING:
 REPLY with ONLY one valid JSON object, no other text, no code fences. Inside JSON strings never use a raw double-quote character: write Hebrew abbreviations with ״ (e.g. מע״מ).
 {"reply":"short casual Hebrew message, 1-4 lines, saying what you did","actions":[ ... ],"memory":"(optional)","tip":"(optional)"}
 Action shapes:
-{"op":"add","date":"YYYY-MM-DD","type":"shift|business|workout|partner|other","title":"short Hebrew title","start":"HH:MM","end":"HH:MM","repeat_weekly":false,"notes":"(optional)","location":"(optional)","phone":"(optional)","link":"(optional)"}
+{"op":"add","date":"YYYY-MM-DD","type":"shift|business|workout|partner|other","title":"short Hebrew title","start":"HH:MM","end":"HH:MM","repeat_weekly":false,"reminder":"(optional) true for a reminder","notes":"(optional)","location":"(optional)","phone":"(optional)","link":"(optional)"}
 {"op":"add","type":"...","title":"...","start":"HH:MM","end":"HH:MM","repeat_weekly":true,"days":[0,2,4]}  ← weekly on several weekdays (0=Sunday ... 6=Saturday), no date needed
 {"op":"update","id":"<id>","date":"<current date of that occurrence>","new_date":"YYYY-MM-DD (optional)","start":"HH:MM (optional)","end":"HH:MM (optional)","title":"(optional)","notes/location/phone/link":"(optional, \\"\\" clears it)","apply_to_all_weeks":false,"repeat_weekly":"(optional) true turns a one-time event into a weekly one"}
 {"op":"delete","id":"<id>","date":"YYYY-MM-DD","apply_to_all_weeks":false}
@@ -1994,7 +2000,13 @@ document.addEventListener('click',e=>{
 if(!state.chat)state.chat=[];
 const SUGS=['💡 איך לנצל את השבוע טוב יותר?','מה יש לי היום?','תכניס לי את האימונים של השבוע','מחר משמרת 17:00–23:00','צריך 3 שעות לעסק השבוע','התאמנתי היום ✅','תסדר לי את השבוע הבא'];
 
-function md(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}
+// numbered options written in one paragraph ("... 1) x 2) y 3) z") get a line each
+function splitOptions(t){
+  t=String(t||'');
+  if(!/(^|\s)1[).]\s/.test(t)||!/\s2[).]\s/.test(t))return t;
+  return t.replace(/[ \t]+([1-9])\)\s+/g,'\n$1) ').replace(/([?:])\n1\)/,'$1\n\n1)');
+}
+function md(t){return esc(splitOptions(t)).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}
 function renderChat(){
   const box=$('msgs');
   if(!state.chat.length){
