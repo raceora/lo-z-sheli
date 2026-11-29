@@ -1,0 +1,20 @@
+/* privacy.html + terms.html: plain, readable pages in the app's colours */
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap');
+*{box-sizing:border-box}
+body{margin:0;background:#FFFFFF;color:#15131F;font-family:'Rubik',system-ui,sans-serif;line-height:1.7;-webkit-text-size-adjust:100%}
+.doc{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom))}
+.back{display:inline-block;color:#6D28D9;text-decoration:none;font-weight:600;font-size:14px;margin-bottom:14px}
+h1{font-size:28px;font-weight:800;margin:0 0 4px;letter-spacing:-.3px}
+.meta{color:#6B6E80;font-size:13px;margin:0 0 22px}
+h2{font-size:18px;font-weight:700;margin:26px 0 6px;padding-inline-start:10px;border-inline-start:3px solid #8B5CF6}
+p,li{font-size:15.5px}
+ul{padding-inline-start:20px;margin:6px 0}
+li{margin-bottom:6px}
+a{color:#6D28D9}
+.foot{margin-top:34px;padding-top:16px;border-top:1px solid #E7E5F0;color:#6B6E80;font-size:14px}
+@media(prefers-color-scheme:dark){
+  body{background:#0E0E14;color:#F4F4FA}
+  .meta,.foot{color:#9A9DB0}
+  .foot{border-color:#2A2838}
+  a,.back{color:#C4B5FD}
+}

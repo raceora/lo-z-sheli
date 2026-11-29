@@ -482,6 +482,9 @@ body.inv .authby{color:#F4F4FA}
 /* ---------- event details (notes, location, phone, link) ---------- */
 .moretoggle{display:block;width:100%;text-align:right;padding:11px 14px;margin:-2px 0 12px;border-radius:14px;border:1px dashed var(--line);color:var(--accent);font-weight:600;font-size:14px}
 .moretoggle[hidden],.more[hidden]{display:none}
+.legal{font-size:12.5px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.6}
+.legal a{color:inherit;text-decoration:underline}
+.authlegal{margin-top:14px;max-width:320px;margin-inline:auto}
 #retryBtn{display:block;margin-top:10px;padding:7px 14px;border-radius:999px;border:1px solid currentColor;font-weight:600}
 .moretoggle small{color:var(--muted);font-weight:400;font-size:12px;margin-inline-start:4px}
 .more textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(var(--tw),.05);outline:none;resize:vertical;line-height:1.5;font-size:16px;color:var(--ink)}
@@ -639,6 +642,8 @@ h1 .hi .hie{font-size:14px;line-height:1}
       <div class="hint" id="acctEmail" style="margin-bottom:6px"></div>
       <div class="row" style="margin-bottom:6px"><input id="sUser" placeholder="שם משתמש" style="flex:2;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(var(--tw),.05);color:var(--ink);font-size:15px"><button class="btn" id="saveUser" style="flex:1">שמור</button></div>
       <button class="btn" id="signOutBtn" style="width:100%">התנתקות</button>
+      <button class="btn del" id="delAcctBtn" style="width:100%;margin-top:8px">🗑️ מחק את החשבון</button>
+      <div class="legal"><a href="privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a> · <a href="terms.html" target="_blank" rel="noopener">תנאי שימוש</a></div>
     </div>
     <div class="btns">
       <button class="btn main" id="saveSet">שמור</button>
@@ -689,6 +694,7 @@ h1 .hi .hie{font-size:14px;line-height:1}
     <p class="authsub" id="authSub">התחבר כדי שהלו״ז שלך יישמר ויסונכרן בין כל המכשירים</p>
     <form id="authForm" autocomplete="on" novalidate></form>
     <div class="authmsg" id="aMsg"></div>
+    <div class="legal authlegal">בשימוש באפליקציה אתה מסכים ל<a href="terms.html" target="_blank" rel="noopener">תנאי השימוש</a> ול<a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a></div>
     <div class="authsetup" id="authSetup" hidden>
       <b>חסרות הגדרות חיבור ל-Supabase.</b><br>
       פתח את הקובץ <code>config.js</code>, הדבק את ה-Project URL ואת ה-anon key מ-Supabase, ותעלה שוב ל-Netlify.
@@ -1354,6 +1360,22 @@ const closeSet=()=>$('setOverlay').classList.remove('open');
 $('cancelSet').onclick=closeSet;
 $('setOverlay').addEventListener('click',e=>{if(e.target.id==='setOverlay')closeSet()});
 $('signOutBtn').onclick=async()=>{if(!sb)return;closeSet();await sb.auth.signOut();};
+/* ---------- delete account (required by the app stores) ---------- */
+$('delAcctBtn').onclick=async()=>{
+  if(!sb||!userId){toast('צריך להיות מחובר כדי למחוק חשבון');return}
+  if(!confirm('למחוק את החשבון לצמיתות?\n\nיימחקו החשבון, כל הלו״ז, השיחות עם העוזר וכל הפרטים שלך. אי אפשר לשחזר אותם.'))return;
+  const w=prompt('כדי לאשר, כתוב: מחק');
+  if(w===null)return;
+  if(w.trim()!=='מחק'){toast('לא נמחק. צריך לכתוב בדיוק: מחק');return}
+  const b=$('delAcctBtn');b.disabled=true;b.textContent='מוחק…';
+  const {error}=await sb.rpc('delete_my_account');
+  b.disabled=false;b.textContent='🗑️ מחק את החשבון';
+  if(error){console.warn(error);toast('לא הצלחתי למחוק כרגע. נסה שוב, או כתוב לנו: raceora1@gmail.com');return}
+  try{localStorage.removeItem(KEY+':hasAccount');localStorage.removeItem(KEY+':lastLogin')}catch(e){}
+  closeSet();
+  await sb.auth.signOut({scope:'local'}).catch(()=>{});
+  toast('החשבון נמחק. תודה שהשתמשת בלו״ז שלי 💜');
+};
 $('saveUser').onclick=async()=>{
   const u=$('sUser').value.trim();
   if(!USER_RE.test(u)){toast('שם משתמש: 3–20 תווים, אותיות, ספרות, _ או .');return}
@@ -1433,25 +1455,44 @@ async function onSignedIn(user,force){
 (async()=>{
   if(!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY||String(CFG.SUPABASE_URL).includes('YOUR-')){showAuth('setup');return}
   if(!window.supabase){showAuth('login');setTimeout(()=>authMsg('לא הצלחתי לטעון את Supabase. בדוק את החיבור לאינטרנט ורענן.'),0);return}
-  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+  // stay signed in: the session is kept on this device and renewed automatically, until "התנתקות"
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  // ask the browser not to clear the app's storage (Android/Chrome), so the sign-in is not lost
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   sb.auth.onAuthStateChange((ev,sess)=>{
     if(ev==='PASSWORD_RECOVERY'){if(codeReset)return;recovering=true;showAuth('newpass');return}
-    if(sess&&sess.user)onSignedIn(sess.user);
+    // run outside the auth callback: calling Supabase inside it can hang the sign-in
+    if(sess&&sess.user)setTimeout(()=>onSignedIn(sess.user),0);
     if(ev==='SIGNED_OUT'){
       userId=null;sampleFn=null;state=normalize(null);
       try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+':owner')}catch(e){}
       userId=null;myUsername='';render();renderChat();showAuth('login');
     }
   });
-  const {data:{session}}=await sb.auth.getSession();
-  if(session&&session.user)onSignedIn(session.user);else showAuth('login');
+  await restoreSession();
 })();
+async function restoreSession(tries=0){
+  let res;try{res=await sb.auth.getSession()}catch(e){res={data:{session:null},error:e}}
+  const session=res&&res.data&&res.data.session;
+  if(session&&session.user){onSignedIn(session.user);return}
+  // no internet right now, but this device was signed in: keep showing the saved schedule and try again
+  let owner=null;try{owner=localStorage.getItem(KEY+':owner')}catch(e){}
+  const offline=(res&&res.error)||navigator.onLine===false;
+  if(owner&&offline&&tries<20){
+    hideAuth();$('sync').textContent='📴 אין חיבור. מציג את מה שנשמר במכשיר';
+    setTimeout(()=>restoreSession(tries+1),tries<5?3000:15000);return;
+  }
+  showAuth('login');
+}
 /* ---------- auth screens: signup / login / email code / forgot / reset ---------- */
 const USER_RE=/^[A-Za-z0-9_.א-ת]{3,20}$/;
 const CODES=!!CFG.EMAIL_CODES; // true once custom SMTP + code templates are set up in Supabase
 let authMode='signup',authEmail='',userCheckT=null;
 const hasAccount=()=>{try{return !!localStorage.getItem(KEY+':hasAccount')}catch(e){return false}};
 const markAccount=()=>{try{localStorage.setItem(KEY+':hasAccount','1')}catch(e){}};
+// the last username/email used here, filled in on the login screen next time
+const lastLogin=()=>{try{return localStorage.getItem(KEY+':lastLogin')||''}catch(e){return ''}};
+const setLastLogin=v=>{try{if(v)localStorage.setItem(KEY+':lastLogin',v)}catch(e){}};
 const inp=(id,type,ph,ac,extra='')=>`<input id="${id}" type="${type}" placeholder="${ph}" autocomplete="${ac}" ${extra}>`;
 const codeInp=()=>inp('aCode','text','קוד מהמייל','one-time-code','inputmode="numeric" maxlength="10" class="codeinp"');
 const TABS=m=>`<div class="authtabs"><button type="button" class="${m==='signup'?'on':''}" data-mode="signup">משתמש חדש</button><button type="button" class="${m==='login'?'on':''}" data-mode="login">יש לי חשבון</button></div>`;
@@ -1460,7 +1501,7 @@ const AUTH_VIEWS={
     inp('aUser','text','שם משתמש (3–20 תווים)','username','autocapitalize="off" spellcheck="false"')+'<div class="fieldnote" id="userNote"></div>'+
     inp('aEmail','email','אימייל (לשחזור סיסמה)','email')+inp('aPass','password','סיסמה (6 תווים לפחות)','new-password')+inp('aPass2','password','אימות סיסמה','new-password')},
   login:{sub:'ברוך שובך! התחבר לחשבון שלך',btn:'התחברות',html:()=>TABS('login')+
-    inp('aId','text','שם משתמש או אימייל','username','autocapitalize="off" spellcheck="false"')+inp('aPass','password','סיסמה','current-password')+
+    inp('aId','text','שם משתמש או אימייל','username',`autocapitalize="off" spellcheck="false" value="${esc(lastLogin())}"`)+inp('aPass','password','סיסמה','current-password')+
     '<button type="button" class="linkbtn" data-mode="forgot">שכחתי סיסמה</button>'},
   verify:{sub:'',btn:CODES?'אישור':'אישרתי, להתחברות',html:()=>(CODES
     ?`<p class="authnote">שלחנו קוד אימות ל-<b>${esc(authEmail)}</b>. הזן אותו כאן כדי להפעיל את החשבון.</p>`+codeInp()
@@ -1534,7 +1575,7 @@ const AUTH_SUBMIT={
       else authMsg(authErr(error));
       return;
     }
-    markAccount();
+    markAccount();setLastLogin(u);
     if(data.session)return; // confirmation is off: signed in already
     if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){setAuthMode('login');authMsg('כבר יש חשבון עם האימייל הזה. התחבר, או לחץ ״שכחתי סיסמה״.',true);return}
     authEmail=email;setAuthMode('verify');
@@ -1555,7 +1596,7 @@ const AUTH_SUBMIT={
       authMsg(error.message==='Invalid login credentials'?'שם המשתמש או הסיסמה לא נכונים. אין לך חשבון? עבור ל״משתמש חדש״.':authErr(error));
       return;
     }
-    markAccount();
+    markAccount();setLastLogin(id);
   },
   async verify(){
     if(!CODES){setAuthMode('login');authMsg('אחרי שאישרת את המייל, התחבר עם שם המשתמש והסיסמה.',true);return}
