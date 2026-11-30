@@ -504,6 +504,13 @@ input.tinput{direction:ltr;text-align:center!important;cursor:pointer;font-varia
 .tpbtns button{flex:1;padding:12px;border-radius:13px;font-weight:700;font-size:15px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#F4F4FA}
 .tpbtns .ok{background:#8B5CF6;border:none;color:#fff}
 .tphint{font-size:11.5px;color:#9A9DB0;text-align:center;margin-top:8px}
+#fDate{text-align:center;min-height:46px;-webkit-appearance:none;appearance:none;display:block;width:100%}
+#fDate::-webkit-date-and-time-value{text-align:center}
+.ntsheet{text-align:center}
+.ntsheet .ntemo{font-size:40px;line-height:1;margin:4px 0 8px}
+.ntsheet h2{margin-bottom:8px}
+.ntsheet p{font-size:15px;line-height:1.6;color:var(--muted);margin-bottom:14px}
+.ntsheet ol{text-align:right;font-size:15px;line-height:1.8;margin:0 0 16px;padding-inline-start:22px}
 .legal{font-size:12.5px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.6}
 .legal a{color:inherit;text-decoration:underline}
 .authlegal{margin-top:14px;max-width:320px;margin-inline:auto}
@@ -600,7 +607,8 @@ h1 .hi .hie{font-size:14px;line-height:1}
     <h2 id="evHead">הוספה</h2>
     <div class="field"><label>סוג</label><div class="chips" id="typeChips"></div></div>
     <div class="field"><label>מה</label><input id="fTitle" placeholder="למשל: משמרת ערב"></div>
-    <div class="field"><label>יום</label><div class="days7" id="dayChips"></div></div>
+    <div class="field" id="dateRow"><label>תאריך</label><input type="date" dir="ltr" id="fDate"></div>
+    <div class="field" id="dayRow"><label>יום בשבוע</label><div class="days7" id="dayChips"></div></div>
     <div class="row">
       <div class="field"><label>מתחיל</label><input type="time" dir="ltr" id="fStart"></div>
       <div class="field"><label>נגמר</label><input type="time" dir="ltr" id="fEnd"></div>
@@ -642,6 +650,21 @@ h1 .hi .hie{font-size:14px;line-height:1}
     <div class="field" style="margin-top:6px"><label>🗓️ חגים וימים מיוחדים</label>
       <label class="checkrow" style="margin:0 0 6px"><input type="checkbox" id="sHol"> להציג חגים וימים מיוחדים ביומן</label>
       <div id="hiddenHols"></div>
+    </div>
+    <div class="field" style="margin-top:6px"><label>🔔 התראות</label>
+      <div class="hint" id="ntStatus" style="margin:0 0 8px"></div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn" id="ntToggle" type="button" style="flex:2">הפעל התראות במכשיר הזה</button>
+        <button class="btn" id="ntTest" type="button" style="flex:1">ניסיון</button>
+      </div>
+      <div class="field" style="margin:0"><select id="sLead" aria-label="מתי להזכיר">
+        <option value="30">להזכיר חצי שעה לפני (מומלץ)</option>
+        <option value="10">להזכיר 10 דקות לפני</option>
+        <option value="60">להזכיר שעה לפני</option>
+        <option value="0">להזכיר בשעת האירוע</option>
+      </select></div>
+      <label class="checkrow" style="margin:8px 0 0"><input type="checkbox" id="sFollow"> לשאול רבע שעה אחרי סוף משימה אם היא בוצעה</label>
+      <div class="hint" style="margin-top:6px">תזכורות (🔔) מגיעות תמיד בשעה שלהן. אירועים אחרים לפי מה שבחרת כאן.</div>
     </div>
     <div class="field" style="margin-top:6px"><label>🙋 הפרטים שלי</label>
       <div class="row">
@@ -703,6 +726,7 @@ h1 .hi .hie{font-size:14px;line-height:1}
     </div>
   </div>
 </div>
+<div class="overlay" id="ntOverlay"><div class="sheet ntsheet" id="ntAsk" style="max-width:420px"></div></div>
 <div class="overlay" id="actOverlay"><div class="sheet"><h2>מה עושים?</h2><div class="amenu">
   <button id="amAdd">➕ הוספה ידנית ליומן</button>
   <button id="amWork">💪 שבץ לי אימונים השבוע</button>
@@ -834,7 +858,9 @@ function W(k=wk()){return state.weeks[k]||(state.weeks[k]={events:[],done:{},ski
 
 function items(day,k=wk()){
   const w=state.weeks[k]||{events:[],done:{},skip:{}};
-  const rec=state.recurring.filter(r=>r.day===day&&!(w.skip||{})[r.id]).map(r=>({...r,recurring:true,done:!!(w.done||{})[r.id]}));
+  // a weekly event shows only from the day it was added ("from"), never backwards
+  const ds=k&&k.length===10?(()=>{const d=new Date(k+'T00:00');d.setDate(d.getDate()+day);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})():'';
+  const rec=state.recurring.filter(r=>r.day===day&&!(w.skip||{})[r.id]&&(!r.from||!ds||ds>=r.from)).map(r=>({...r,recurring:true,done:!!(w.done||{})[r.id]}));
   const ev=w.events.filter(e=>e.day===day);
   return [...rec,...ev].sort((a,b)=>toMin(a.start)-toMin(b.start));
 }
@@ -1223,11 +1249,22 @@ function openEv(id,day){
     $('fRep').checked=false;$('evHead').textContent='הוספה';
     $('repRow').style.display='flex';$('editBtns').style.display='none';
   }
+  editWeek=wk();
+  $('fDate').value=dkey(addDays(curWS,fDay));
+  syncDateRows();
   const dt=editing?editing.item:{};
   $('fNotes').value=dt.notes||'';$('fLoc').value=dt.location||'';$('fPhone').value=dt.phone||'';$('fLink').value=dt.link||'';
   setMore(!!(dt.notes||dt.location||dt.phone||dt.link));
   chips();syncPrev();$('evOverlay').classList.add('open');
 }
+let editWeek=null;
+// one-time event: pick a date. weekly event: pick a weekday.
+function syncDateRows(){
+  const rec=editing?editing.recurring:$('fRep').checked;
+  $('dateRow').hidden=rec;$('dayRow').hidden=!rec;
+}
+$('fRep').addEventListener('change',syncDateRows);
+$('fDate').addEventListener('change',()=>{const v=$('fDate').value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)){fDay=new Date(v+'T00:00').getDay();chips()}});
 function setMore(open){$('moreBox').hidden=!open;$('moreBtn').hidden=open}
 $('moreBtn').onclick=()=>{setMore(true);$('fNotes').focus()};
 /* moving the start time moves the end time with it (same duration) */
@@ -1262,11 +1299,23 @@ $('saveEv').onclick=()=>{
     ...detailsOf({notes:$('fNotes').value,location:$('fLoc').value,phone:$('fPhone').value,link:$('fLink').value},true)};
   if(data.link&&!linkHref(data.link)){toast('הקישור לא נראה תקין');return}
   for(const k of Object.keys(DETAIL_KEYS))if(!data[k])delete data[k];
-  if(editing){for(const k of Object.keys(DETAIL_KEYS))delete editing.item[k];Object.assign(editing.item,data)}
-  else if($('fRep').checked)state.recurring.push({id:'r-'+uid(),...data});
-  else W().events.push({id:uid(),done:false,...data});
-  save();closeEv();render();
-  const bad=conflictsOf(items(fDay));
+  const recurring=editing?editing.recurring:$('fRep').checked;
+  // one-time events go to the week of the chosen date (the date can be changed here)
+  let k=wk();
+  if(!recurring){
+    const dv=$('fDate').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(dv)){toast('צריך לבחור תאריך');return}
+    const d=new Date(dv+'T00:00');k=dkey(weekStart(d));data.day=d.getDay();
+  }
+  if(editing){
+    for(const x of Object.keys(DETAIL_KEYS))delete editing.item[x];Object.assign(editing.item,data);
+    if(!recurring&&k!==editWeek){W(editWeek).events=W(editWeek).events.filter(e=>e!==editing.item);W(k).events.push(editing.item)}
+  }
+  else if(recurring)state.recurring.push({id:'r-'+uid(),...data,from:dkey(new Date())});   // weekly: from today on, not backwards
+  else W(k).events.push({id:uid(),done:false,...data});
+  save();closeEv();
+  if(!recurring&&k!==wk()){curWS=new Date(k+'T00:00');pSel=null;curDate=new Date($('fDate').value+'T00:00')}
+  render();
+  const bad=conflictsOf(items(data.day,k));fDay=data.day;
   if(bad.size)toast('⚠️ שים לב: יש התנגשות ביום '+DAYS[fDay]);
 };
 $('delEv').onclick=()=>{
@@ -1380,13 +1429,115 @@ $('redoOb').onclick=()=>{closeSet();openOnboarding(true)};
 $('settingsBtn').onclick=()=>{
   const m=ME();setTmp={gender:m.gender||'',asst:m.asst||'m'};
   $('sName').value=m.name||'';$('sBirth').value=m.birth||'';$('sAsstName').value=m.asstName||'';paintMeChips();
-  $('sProfile').value=state.profile||'';$('sHol').checked=state.settings.holidays!==false;renderHiddenHols();const s=state.settings;$('sGoal').value=s.goal;$('sDur').value=s.dur;$('sFrom').value=s.from;$('sTo').value=s.to;
+  $('sProfile').value=state.profile||'';$('sLead').value=String(state.settings.notifyLead??30);$('sFollow').checked=state.settings.notifyFollow!==false;paintNotify();$('sHol').checked=state.settings.holidays!==false;renderHiddenHols();const s=state.settings;$('sGoal').value=s.goal;$('sDur').value=s.dur;$('sFrom').value=s.from;$('sTo').value=s.to;
   $('setOverlay').classList.add('open');
 };
 const closeSet=()=>$('setOverlay').classList.remove('open');
 $('cancelSet').onclick=closeSet;
 $('setOverlay').addEventListener('click',e=>{if(e.target.id==='setOverlay')closeSet()});
-$('signOutBtn').onclick=async()=>{if(!sb)return;closeSet();await sb.auth.signOut();};
+$('signOutBtn').onclick=async()=>{if(!sb)return;closeSet();await pushOff(true).catch(()=>{});await sb.auth.signOut();};
+/* ---------- reminder notifications (Web Push through the Supabase function "push") ---------- */
+const PUSH_URL=()=>CFG.SUPABASE_URL+'/functions/v1/push';
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let swReg=null;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(e=>console.warn('sw',e));
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function currentSub(){if(!pushSupported())return null;const r=swReg||await navigator.serviceWorker.ready;return r.pushManager.getSubscription()}
+async function paintNotify(){
+  const st=$('ntStatus'),tg=$('ntToggle'),ts=$('ntTest');if(!st)return;
+  ts.style.display='none';tg.disabled=false;
+  if(!pushSupported()){
+    st.textContent=isIOS()&&!isStandalone()?'באייפון ההתראות עובדות רק מהאייקון במסך הבית: ב-Safari לוחצים שיתוף ← "הוסף למסך הבית", ופותחים משם.':'הדפדפן הזה לא תומך בהתראות. נסה ב-Chrome או מהאייקון במסך הבית.';
+    tg.disabled=true;tg.textContent='התראות לא זמינות כאן';return;
+  }
+  if(Notification.permission==='denied'){st.textContent='ההתראות חסומות בהגדרות של הטלפון או הדפדפן. צריך לאשר אותן שם לאתר הזה.';tg.textContent='הפעל התראות במכשיר הזה';return}
+  const sub=await currentSub().catch(()=>null);
+  if(sub){st.textContent='✅ ההתראות פעילות במכשיר הזה.';tg.textContent='כבה התראות במכשיר הזה';ts.style.display=''}
+  else{st.textContent='התראה בטלפון לפני כל אירוע ובזמן של כל תזכורת, גם כשהאפליקציה סגורה.';tg.textContent='🔔 הפעל התראות במכשיר הזה'}
+}
+async function pushOn(){
+  if(!userId){toast('צריך להתחבר קודם');return}
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){toast('לא אישרת התראות. אפשר לאשר אחר כך בהגדרות של הטלפון.');return paintNotify()}
+  const r=swReg||await navigator.serviceWorker.ready;
+  const kr=await fetch(PUSH_URL()+'?key=1');const {publicKey}=await kr.json();
+  if(!publicKey)throw new Error('no key');
+  let sub=await r.pushManager.getSubscription();
+  if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(publicKey)});
+  const j=sub.toJSON();
+  const {error}=await sb.from('push_subscriptions').upsert({endpoint:j.endpoint,user_id:userId,p256dh:j.keys.p256dh,auth:j.keys.auth});
+  if(error)throw error;
+  toast('🔔 ההתראות הופעלו');
+}
+async function pushOff(quiet){
+  const sub=await currentSub().catch(()=>null);if(!sub)return;
+  if(sb)await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);
+  await sub.unsubscribe();if(!quiet)toast('ההתראות כובו במכשיר הזה');
+}
+$('ntToggle').onclick=async()=>{
+  const b=$('ntToggle');b.disabled=true;
+  try{(await currentSub())?await pushOff():await pushOn()}catch(e){console.warn(e);toast('לא הצלחתי להפעיל התראות כרגע. נסה שוב.')}
+  b.disabled=false;paintNotify();
+};
+$('ntTest').onclick=async()=>{
+  const {data:{session}}=await sb.auth.getSession();if(!session){toast('צריך להתחבר קודם');return}
+  try{
+    const r=await fetch(PUSH_URL()+'?test=1',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}'});
+    toast(r.ok?'שלחתי התראת ניסיון, היא תגיע תוך כמה שניות':'ההתראה לא נשלחה. כבה והפעל שוב את ההתראות.');
+  }catch(e){toast('ההתראה לא נשלחה, בדוק את החיבור לאינטרנט')}
+};
+
+/* ---------- "did you finish?" notification: opening it with ?done=ID&date=YYYY-MM-DD marks the task done ---------- */
+function handleDoneLink(){
+  const q=new URLSearchParams(location.search),id=q.get('done'),date=q.get('date');
+  if(!id||!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return;
+  history.replaceState(null,'',location.pathname);
+  try{
+    actLog=[];TOOLMAP.mark_done({id,date,done:true});
+    const d=new Date(date+'T00:00');curWS=weekStart(d);pSel=null;render();
+    toast('✅ סומן כבוצע. כל הכבוד!');
+  }catch(e){console.warn(e);toast('לא מצאתי את המשימה הזאת ביומן')}
+}
+
+/* ---------- ask once (per user, per device) to allow notifications: new users after the questionnaire, existing users on their next visit ---------- */
+const ntKey=()=>'sched-ntasked:'+(userId||'')+(isStandalone()?':app':'');
+function maybeAskNotify(after){
+  const done=()=>{if(typeof after==='function')after()};
+  (async()=>{
+    let asked=false;try{asked=!!localStorage.getItem(ntKey())}catch(e){}
+    const busy=document.querySelector('.overlay.open')||$('obOverlay').classList.contains('open')||document.body.classList.contains('locked');
+    if(!userId||asked||busy)return done();
+    let mode;
+    if(pushSupported()){
+      if(Notification.permission==='denied')return done();
+      if(await currentSub().catch(()=>null))return done();
+      mode='ask';
+    }else if(isIOS()&&!isStandalone())mode='ios';
+    else return done();
+    try{localStorage.setItem(ntKey(),'1')}catch(e){}
+    const card=$('ntAsk');
+    card.innerHTML=mode==='ask'
+      ?`<div class="ntemo">🔔</div><h2>${g('רוצה','רוצה')} שאזכיר לך?</h2>
+        <p>נשלח לטלפון התראה לפני כל אירוע, ובשעה של כל תזכורת (כמו "💧 שתיית מים"), גם כשהאפליקציה סגורה.</p>
+        <div class="btns" style="flex-direction:column"><button class="btn main" id="ntYes">כן, ${g('תזכיר','תזכירי')} לי</button><button class="btn" id="ntNo">לא עכשיו</button></div>
+        <div class="hint" style="text-align:center;margin-top:10px">אפשר לשנות תמיד ב⚙️ הגדרות ← התראות</div>`
+      :`<div class="ntemo">🔔</div><h2>התראות באייפון</h2>
+        <p>כדי לקבל תזכורות לטלפון, צריך לפתוח את הלו״ז מהאייקון במסך הבית:</p>
+        <ol><li>ב-Safari ${g('לחץ','לחצי')} על כפתור השיתוף <b>⬆️</b></li><li>${g('בחר','בחרי')} <b>"הוסף למסך הבית"</b></li><li>${g('פתח','פתחי')} את הלו״ז מהאייקון החדש ו${g('אשר','אשרי')} התראות</li></ol>
+        <div class="btns"><button class="btn main" id="ntNo">הבנתי</button></div>`;
+    $('ntOverlay').classList.add('open');
+    const close=()=>{$('ntOverlay').classList.remove('open');done()};
+    $('ntNo').onclick=close;
+    if($('ntYes'))$('ntYes').onclick=async()=>{
+      $('ntYes').disabled=true;
+      try{await pushOn()}catch(e){console.warn(e);toast('לא הצלחתי להפעיל התראות. אפשר לנסות שוב בהגדרות.')}
+      close();
+    };
+  })();
+}
+
 /* ---------- delete account (required by the app stores) ---------- */
 $('delAcctBtn').onclick=async()=>{
   if(!sb||!userId){toast('צריך להיות מחובר כדי למחוק חשבון');return}
@@ -1412,7 +1563,7 @@ $('saveUser').onclick=async()=>{
 };
 $('saveSet').onclick=()=>{
   state.profile=$('sProfile').value.trim().slice(0,2000);
-  state.settings.holidays=$('sHol').checked;
+  state.settings.holidays=$('sHol').checked;state.settings.notifyLead=+$('sLead').value||0;state.settings.notifyFollow=$('sFollow').checked;
   const s=state.settings;
   s.goal=Math.max(1,Math.min(7,+$('sGoal').value||3));
   s.dur=Math.max(15,Math.min(240,+$('sDur').value||60));
@@ -1477,7 +1628,8 @@ async function onSignedIn(user,force){
   sampleFn={json:aiJson};
   $('sync').textContent='☁️ מסונכרן · זמין מכל מכשיר';
   render();renderChat();
-  if(ME().onboarded){if(ob)closeOnboarding()}else maybeOnboard();
+  handleDoneLink();
+  if(ME().onboarded){if(ob)closeOnboarding();setTimeout(()=>maybeAskNotify(),1500)}else maybeOnboard();
 }
 (async()=>{
   if(!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY||String(CFG.SUPABASE_URL).includes('YOUR-')){showAuth('setup');return}
@@ -1740,6 +1892,8 @@ function conflictsWith(id,k,day){
   const [a,b]=span(me);
   return list.filter(e=>e.id!==id&&!isReminder(e)&&(()=>{const [c,d]=span(e);return a<d&&c<b})()).map(e=>`${e.title} ${e.start}-${e.end} (id ${e.id}, ${e.type})`);
 }
+// first date a weekly event shows on: today, unless the user asked for another date (also in the past)
+const recFrom=a=>/^\d{4}-\d{2}-\d{2}$/.test(a&&a.from_date||'')?a.from_date:dkey(new Date());
 function findEventWeek(id){
   for(const [k,w] of Object.entries(state.weeks)){const e=w.events.find(x=>x.id===id);if(e)return {k,w,e}}
   return null;
@@ -1780,12 +1934,12 @@ const TOOLS=[
     const days=repeat_weekly&&Array.isArray(a.days)?[...new Set(a.days.map(Number).filter(d=>d>=0&&d<=6))]:null;
     if(days&&days.length){
       const k0=dkey(weekStart(new Date()));
-      for(const day of days)state.recurring.push({id:'r-'+uid(),type,title,day,start:normT(start),end:normT(end),...detailsOf(a),...(a.reminder?{reminder:true}:{})});
+      for(const day of days)state.recurring.push({id:'r-'+uid(),type,title,day,start:normT(start),end:normT(end),from:recFrom(a),...detailsOf(a),...(a.reminder?{reminder:true}:{})});
       actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${days.length===7?'כל יום':days.map(d=>DSHORT[d]).join(',')} ${normT(start)}-${normT(end)} · כל שבוע`);
       save();render();return {ok:true,conflicts:days.flatMap(d=>items(d,k0).filter(e=>e.title===title).flatMap(e=>conflictsWith(e.id,k0,d)))};
     }
     const {k,day}=locate(a.date);const data={type,title,day,start:normT(start),end:normT(end),...detailsOf(a),...(a.reminder?{reminder:true}:{})};let id;
-    if(repeat_weekly){id='r-'+uid();state.recurring.push({id,...data})}else{id=uid();W(k).events.push({id,done:false,...data})}
+    if(repeat_weekly){id='r-'+uid();state.recurring.push({id,...data,from:recFrom(a)})}else{id=uid();W(k).events.push({id,done:false,...data})}
     actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${DAYS[day]} ${trange(data.start,data.end)}${repeat_weekly?' · כל שבוע':''}`);
     save();render();return {ok:true,id,conflicts:conflictsWith(id,k,day)};
   }},
@@ -1801,7 +1955,7 @@ const TOOLS=[
       // "make it fixed": a one-time event becomes a weekly one
       const f=findEventWeek(id);if(!f)throw new Error('event not found');
       before={...f.e};f.w.events=f.w.events.filter(x=>x!==f.e);
-      const {done,...rest}=f.e;after={...rest,...patch,day:tgt.day,id:'r-'+uid()};state.recurring.push(after);nid=after.id;
+      const {done,...rest}=f.e;after={...rest,...patch,day:tgt.day,id:'r-'+uid(),from:recFrom({...a,from_date:a.from_date||new_date||date})};state.recurring.push(after);nid=after.id;
       actLog.push(`🔁 ${TYPES[after.type].emoji} ${after.title}: מעכשיו כל ${DAYS[after.day]} ${trange(after.start,after.end)}`);
       save();render();return {ok:true,id:nid,conflicts:conflictsWith(nid,tgt.k,tgt.day)};
     }
@@ -1935,6 +2089,9 @@ SIZE LIMIT (important, or your answer gets cut off):
 - At most 12 actions per answer. For the same weekly event on several weekdays use ONE add with "days" instead of one action per day.
 - Requests that would need many events a day (e.g. "drink water every 2 hours every day") are not a good fit for a calendar: do NOT create dozens of events. Suggest something smaller (e.g. 3 fixed reminders a day: 10:00, 14:00, 18:00, every day) and ask if that works, actions [] until they agree.
 
+WEEKLY EVENTS START TODAY:
+- A weekly ("קבוע") event starts from today (or from the date they mention) and goes forward. It must NOT appear in past weeks. Only if they explicitly ask to also put it in the past (e.g. "גם בשבועות שעברו", "מתחילת החודש") add "from_date":"YYYY-MM-DD" with that earlier date.
+
 REMINDERS:
 - A reminder ("לשתות מים", "לקחת כדור", "להתקשר ל...", "תזכיר לי") is a moment, not a block of time: add it with "reminder":true, start = the reminder time, end = start + 5 minutes. Reminders MAY sit on top of shifts and other events; they are never a conflict, so don't move them or warn about overlaps because of them.
 
@@ -1960,7 +2117,7 @@ REPLY with ONLY one valid JSON object, no other text, no code fences. Inside JSO
 {"reply":"short casual Hebrew message, 1-4 lines, saying what you did","actions":[ ... ],"memory":"(optional)","tip":"(optional)"}
 Action shapes:
 {"op":"add","date":"YYYY-MM-DD","type":"shift|business|workout|partner|other","title":"short Hebrew title","start":"HH:MM","end":"HH:MM","repeat_weekly":false,"reminder":"(optional) true for a reminder","notes":"(optional)","location":"(optional)","phone":"(optional)","link":"(optional)"}
-{"op":"add","type":"...","title":"...","start":"HH:MM","end":"HH:MM","repeat_weekly":true,"days":[0,2,4]}  ← weekly on several weekdays (0=Sunday ... 6=Saturday), no date needed
+{"op":"add","type":"...","title":"...","start":"HH:MM","end":"HH:MM","repeat_weekly":true,"days":[0,2,4]}  ← weekly on several weekdays (0=Sunday ... 6=Saturday), no date needed. Optional "from_date" only when they ask to include past dates.
 {"op":"update","id":"<id>","date":"<current date of that occurrence>","new_date":"YYYY-MM-DD (optional)","start":"HH:MM (optional)","end":"HH:MM (optional)","title":"(optional)","notes/location/phone/link":"(optional, \\"\\" clears it)","apply_to_all_weeks":false,"repeat_weekly":"(optional) true turns a one-time event into a weekly one"}
 {"op":"delete","id":"<id>","date":"YYYY-MM-DD","apply_to_all_weeks":false}
 {"op":"done","id":"<id>","date":"YYYY-MM-DD","done":true}
@@ -2343,11 +2500,14 @@ function finishOnboarding(){
   toast(`${ga('העוזר','העוזרת')} מוכנ${ga('','ה')}! ${fn?'ברוכ'+G('','ה')+' הבא'+G('','ה')+', '+fn+' ':''}🎉`);
   // let the assistant put the fixed weekly things / workdays into the calendar right away
   const ask=[a.days&&`העבודה שלי: ${a.days}`,a.fixed&&`הדברים הקבועים שלי בשבוע: ${a.fixed}`].filter(Boolean);
-  if(ask.length&&sampleFn){
-    $('chatOverlay').classList.add('open');renderChat();
-    $('chatIn').value=`${ask.join('. ')}. ${ga('תכניס','תכניסי')} את זה ליומן כקבוע מהשבוע הזה.`;
-    setTimeout(()=>send(),350);
-  }
+  // first ask about notifications, then let the assistant fill the calendar
+  maybeAskNotify(()=>{
+    if(ask.length&&sampleFn){
+      $('chatOverlay').classList.add('open');renderChat();
+      $('chatIn').value=`${ask.join('. ')}. ${ga('תכניס','תכניסי')} את זה ליומן כקבוע מהשבוע הזה.`;
+      setTimeout(()=>send(),350);
+    }
+  });
 }
 function maybeOnboard(){
   if(document.body.classList.contains('locked'))return;
