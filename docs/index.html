@@ -511,6 +511,56 @@ input.tinput{direction:ltr;text-align:center!important;cursor:pointer;font-varia
 .ntsheet h2{margin-bottom:8px}
 .ntsheet p{font-size:15px;line-height:1.6;color:var(--muted);margin-bottom:14px}
 .ntsheet ol{text-align:right;font-size:15px;line-height:1.8;margin:0 0 16px;padding-inline-start:22px}
+/* ---------- coach (coach.js): cards, sheets, progress ---------- */
+#coach{display:grid;gap:8px;margin-bottom:12px}
+#coach:empty{display:none}
+.coachcard{display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:var(--card);color:var(--ink);border-radius:16px;padding:12px 14px;border:1px solid rgba(167,139,250,.85);box-shadow:0 0 0 1px rgba(139,92,246,.25),0 0 14px rgba(139,92,246,.45)}
+.coachcard.plan{background:var(--accent);color:#fff;border:none}
+.coachcard em{font-style:normal;font-size:22px}
+.coachcard span{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.coachcard b{font-size:15px}
+.coachcard s{text-decoration:none;font-size:12.5px;opacity:.8}
+.coachcard i{font-style:normal;font-size:22px;opacity:.7}
+.coachscore{display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 14px;border-radius:14px;background:rgba(139,92,246,.10);color:#6D28D9;font-size:13.5px;font-weight:600}
+body.inv .coachscore{color:#C4B5FD;background:rgba(139,92,246,.18)}
+.coachscore b small{font-size:11.5px;margin-inline-start:4px}
+.up{color:#16A34A}.down{color:#DC2626}
+.coachsheet h2{margin-bottom:8px}
+.coachsheet h3{font-size:15px;font-weight:700;margin:16px 0 8px}
+.chint{font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 12px}
+.chint b{color:var(--ink)}
+.eve{display:grid;gap:8px;margin-bottom:12px}
+.everow{background:rgba(var(--tw),.05);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.everow b{display:block;font-size:15px}
+.everow small{color:var(--muted);font-size:12px}
+.evebtn{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.evebtn button{padding:7px 11px;border-radius:999px;font-size:13px;border:1px solid var(--line);background:rgba(var(--tw),.06)}
+.evebtn button[data-a=done]{background:var(--accent);color:#fff;border:none}
+.pbig{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.pbig b{font-size:46px;font-weight:800;line-height:1;color:var(--accent)}
+.pbig span{font-size:13px;color:var(--muted)}
+.pbars{display:flex;align-items:flex-end;gap:6px;height:120px;padding:6px 0;margin:6px 0 4px}
+.pbars>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.pbars i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:rgba(139,92,246,.45)}
+.pbars i.cur{background:var(--accent)}
+.pbars i.none{background:rgba(var(--tw),.1)}
+.pbars small{font-size:10px;color:var(--muted)}
+.pparts{display:grid;gap:8px}
+.pparts>div{display:grid;grid-template-columns:minmax(0,1.4fr) 2fr 44px;gap:8px;align-items:center;font-size:13px}
+.pparts em{display:block;height:8px;border-radius:9px;background:rgba(var(--tw),.08);overflow:hidden}
+.pparts em i{display:block;height:100%;background:var(--accent);border-radius:9px}
+.pparts b{text-align:left;font-variant-numeric:tabular-nums}
+.pmonth{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pmonth>div{background:rgba(var(--tw),.05);border-radius:12px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.pmonth b{font-size:22px}
+.pmonth span{font-size:12px;color:var(--muted)}
+.pmonth small{font-size:11px}
+.estbar{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translate(-50%,160%);width:min(440px,calc(100% - 24px));background:#1C1B26;color:#F4F4FA;border:1px solid rgba(167,139,250,.6);border-radius:16px;padding:10px 12px;z-index:30;font-size:13.5px;transition:transform .3s cubic-bezier(.2,.9,.3,1.2);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.estbar.show{transform:translate(-50%,0)}
+.estbar div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.estbar button{padding:6px 10px;border-radius:999px;font-size:12.5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.estbar button[data-r=x]{margin-inline-start:auto}
+@media(max-width:599px){body.ph #coach{order:1}}
 .legal{font-size:12.5px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.6}
 .legal a{color:inherit;text-decoration:underline}
 .authlegal{margin-top:14px;max-width:320px;margin-inline:auto}
@@ -586,12 +636,14 @@ h1 .hi .hie{font-size:14px;line-height:1}
   </div>
 
   <div id="pstrip"></div>
+  <div id="coach"></div>
   <div id="now"></div>
   <div class="stats" id="stats"></div>
   <div id="tipsCard"></div>
 
   <div class="actions" id="actions">
-    <button class="pill primary" id="autoW">💪 שבץ לי אימונים</button>
+    <button class="pill primary" data-coach="plan">📅 תכנון שבועי</button>
+    <button class="pill" id="autoW">💪 שבץ לי אימונים</button>
     <button class="pill" id="copyW">📋 העתק משמרות משבוע שעבר</button>
     <button class="pill" id="todayBtn">📍 השבוע</button>
   </div>
@@ -624,6 +676,7 @@ h1 .hi .hie{font-size:14px;line-height:1}
       </div>
     </div>
     <label class="checkrow" id="repRow"><input type="checkbox" id="fRep"> חוזר כל שבוע</label>
+    <label class="checkrow" id="protRow"><input type="checkbox" id="fProt"> 🛡️ זמן מוגן: לא להזיז ולא לשבץ עליו</label>
     <div class="btns">
       <button class="btn main" id="saveEv">שמור</button>
       <button class="btn" id="cancelEv">ביטול</button>
@@ -664,6 +717,7 @@ h1 .hi .hie{font-size:14px;line-height:1}
         <option value="0">להזכיר בשעת האירוע</option>
       </select></div>
       <label class="checkrow" style="margin:8px 0 0"><input type="checkbox" id="sFollow"> לשאול רבע שעה אחרי סוף משימה אם היא בוצעה</label>
+      <label class="checkrow" style="margin:6px 0 0"><input type="checkbox" id="sDigest"> סיכום ערב ב-21:00 ותזכורת לתכנן את השבוע ביום ראשון ב-8:00</label>
       <div class="hint" style="margin-top:6px">תזכורות (🔔) מגיעות תמיד בשעה שלהן. אירועים אחרים לפי מה שבחרת כאן.</div>
     </div>
     <div class="field" style="margin-top:6px"><label>🙋 הפרטים שלי</label>
@@ -749,6 +803,7 @@ h1 .hi .hie{font-size:14px;line-height:1}
   <div class="authby"><span>by</span> RACEORA</div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="estbar" id="estBar" role="status"></div>
 
 <script>
 const TYPES={
@@ -1021,7 +1076,7 @@ function dayCard(d,ti,big){
       <button class="check" data-done="${e.id}" title="סמן כבוצע">${e.done?'✓':''}</button>
       <div class="evbody">
         <div class="evtitle">${esc(e.title||T.label)}</div>
-        <div class="evmeta"><span class="tlabel">${isReminder(e)?'🔔 תזכורת':T.label}</span> · ${isReminder(e)?e.start:trange(e.start,e.end)}${e.recurring?' · <span class="rep">🔁 כל שבוע</span>':''}${bad.has(e.id)?' · <span class="warn">מתנגש!</span>':''}</div>
+        <div class="evmeta"><span class="tlabel">${isReminder(e)?'🔔 תזכורת':T.label}</span> · ${isReminder(e)?e.start:trange(e.start,e.end)}${e.protected?' · <span class="rep">🛡️ מוגן</span>':''}${e.recurring?' · <span class="rep">🔁 כל שבוע</span>':''}${bad.has(e.id)?' · <span class="warn">מתנגש!</span>':''}</div>
         ${evExtras(e)}
       </div></div>`;
   });
@@ -1029,6 +1084,7 @@ function dayCard(d,ti,big){
 }
 function render(){
   renderHello();
+  if(typeof renderCoach==='function')renderCoach();
   document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const w=view==='w';
   $('days').className='v-'+view;
@@ -1220,6 +1276,8 @@ function toggleDone(id){
     toast(c>=state.settings.goal?'🔥 עמדת ביעד האימונים השבוע!':`💪 יפה! ${c}/${state.settings.goal} אימונים`);
   }
   save();render();
+  const doneNow=f.recurring?!!W().done[id]:!!it.done;
+  if(typeof onTaskToggled==='function')onTaskToggled(it,doneNow,addDays(curWS,it.day));
 }
 
 let editing=null,fType='shift',fDay=0;
@@ -1230,6 +1288,7 @@ function chips(){
 $('typeChips').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;
   const old=TYPES[fType].def;fType=b.dataset.t;
   if(!$('fTitle').value||$('fTitle').value===old)$('fTitle').value=TYPES[fType].def;
+  if(!editing)$('fProt').checked=fType==='partner';
   if(!editing){const d={shift:['17:00','23:00'],business:['10:00','13:00'],workout:['08:00','09:00'],partner:['19:00','23:00'],other:['12:00','13:00']}[fType];$('fStart').value=d[0];$('fEnd').value=d[1]}
   chips();syncPrev()});
 $('dayChips').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;fDay=+b.dataset.d;chips()});
@@ -1253,6 +1312,7 @@ function openEv(id,day){
   $('fDate').value=dkey(addDays(curWS,fDay));
   syncDateRows();
   const dt=editing?editing.item:{};
+  $('fProt').checked=editing?!!dt.protected:false;
   $('fNotes').value=dt.notes||'';$('fLoc').value=dt.location||'';$('fPhone').value=dt.phone||'';$('fLink').value=dt.link||'';
   setMore(!!(dt.notes||dt.location||dt.phone||dt.link));
   chips();syncPrev();$('evOverlay').classList.add('open');
@@ -1297,6 +1357,7 @@ $('saveEv').onclick=()=>{
   if(!s||!en){toast('צריך שעת התחלה וסיום');return}
   const data={type:fType,day:fDay,start:s,end:en,title:$('fTitle').value.trim()||TYPES[fType].label,
     ...detailsOf({notes:$('fNotes').value,location:$('fLoc').value,phone:$('fPhone').value,link:$('fLink').value},true)};
+  if($('fProt').checked)data.protected=true;
   if(data.link&&!linkHref(data.link)){toast('הקישור לא נראה תקין');return}
   for(const k of Object.keys(DETAIL_KEYS))if(!data[k])delete data[k];
   const recurring=editing?editing.recurring:$('fRep').checked;
@@ -1307,6 +1368,7 @@ $('saveEv').onclick=()=>{
     const d=new Date(dv+'T00:00');k=dkey(weekStart(d));data.day=d.getDay();
   }
   if(editing){
+    delete editing.item.protected;
     for(const x of Object.keys(DETAIL_KEYS))delete editing.item[x];Object.assign(editing.item,data);
     if(!recurring&&k!==editWeek){W(editWeek).events=W(editWeek).events.filter(e=>e!==editing.item);W(k).events.push(editing.item)}
   }
@@ -1429,7 +1491,7 @@ $('redoOb').onclick=()=>{closeSet();openOnboarding(true)};
 $('settingsBtn').onclick=()=>{
   const m=ME();setTmp={gender:m.gender||'',asst:m.asst||'m'};
   $('sName').value=m.name||'';$('sBirth').value=m.birth||'';$('sAsstName').value=m.asstName||'';paintMeChips();
-  $('sProfile').value=state.profile||'';$('sLead').value=String(state.settings.notifyLead??30);$('sFollow').checked=state.settings.notifyFollow!==false;paintNotify();$('sHol').checked=state.settings.holidays!==false;renderHiddenHols();const s=state.settings;$('sGoal').value=s.goal;$('sDur').value=s.dur;$('sFrom').value=s.from;$('sTo').value=s.to;
+  $('sProfile').value=state.profile||'';$('sLead').value=String(state.settings.notifyLead??30);$('sFollow').checked=state.settings.notifyFollow!==false;$('sDigest').checked=state.settings.notifyDigest!==false;paintNotify();$('sHol').checked=state.settings.holidays!==false;renderHiddenHols();const s=state.settings;$('sGoal').value=s.goal;$('sDur').value=s.dur;$('sFrom').value=s.from;$('sTo').value=s.to;
   $('setOverlay').classList.add('open');
 };
 const closeSet=()=>$('setOverlay').classList.remove('open');
@@ -1469,7 +1531,7 @@ async function pushOn(){
   const j=sub.toJSON();
   const {error}=await sb.from('push_subscriptions').upsert({endpoint:j.endpoint,user_id:userId,p256dh:j.keys.p256dh,auth:j.keys.auth});
   if(error)throw error;
-  toast('🔔 ההתראות הופעלו');
+  toast('🔔 ההתראות הופעלו');if(typeof logEvent==='function')logEvent('notify_on');
 }
 async function pushOff(quiet){
   const sub=await currentSub().catch(()=>null);if(!sub)return;
@@ -1563,7 +1625,7 @@ $('saveUser').onclick=async()=>{
 };
 $('saveSet').onclick=()=>{
   state.profile=$('sProfile').value.trim().slice(0,2000);
-  state.settings.holidays=$('sHol').checked;state.settings.notifyLead=+$('sLead').value||0;state.settings.notifyFollow=$('sFollow').checked;
+  state.settings.holidays=$('sHol').checked;state.settings.notifyLead=+$('sLead').value||0;state.settings.notifyFollow=$('sFollow').checked;state.settings.notifyDigest=$('sDigest').checked;
   const s=state.settings;
   s.goal=Math.max(1,Math.min(7,+$('sGoal').value||3));
   s.dur=Math.max(15,Math.min(240,+$('sDur').value||60));
@@ -1629,6 +1691,7 @@ async function onSignedIn(user,force){
   $('sync').textContent='☁️ מסונכרן · זמין מכל מכשיר';
   render();renderChat();
   handleDoneLink();
+  if(typeof handleCoachLink==='function'){handleCoachLink();logOpenOnce()}
   if(ME().onboarded){if(ob)closeOnboarding();setTimeout(()=>maybeAskNotify(),1500)}else maybeOnboard();
 }
 (async()=>{
@@ -1845,7 +1908,7 @@ function parseAi(t){
   return undefined;
 }
 async function aiCall(merged,opts){
-  const call=()=>sb.functions.invoke('assistant',{body:{messages:merged,max_tokens:opts.max_tokens||3000}});
+  const call=()=>sb.functions.invoke('assistant',{body:{messages:merged,max_tokens:opts.max_tokens||3000,kind:opts.kind||'chat'}});
   const abort=opts.signal?new Promise((_,rej)=>opts.signal.addEventListener('abort',()=>rej({code:'cancelled'}),{once:true})):null;
   const run=()=>abort?Promise.race([call(),abort]):call();
   let {data,error}=await run();
@@ -1893,6 +1956,8 @@ function conflictsWith(id,k,day){
   return list.filter(e=>e.id!==id&&!isReminder(e)&&(()=>{const [c,d]=span(e);return a<d&&c<b})()).map(e=>`${e.title} ${e.start}-${e.end} (id ${e.id}, ${e.type})`);
 }
 // first date a weekly event shows on: today, unless the user asked for another date (also in the past)
+// reminder / weekly-plan goal / protected time, as sent by the assistant
+const flagsOf=a=>({...(a.reminder?{reminder:true}:{}),...(a.goal?{goal:true}:{}),...(a.protected?{protected:true}:{})});
 const recFrom=a=>/^\d{4}-\d{2}-\d{2}$/.test(a&&a.from_date||'')?a.from_date:dkey(new Date());
 function findEventWeek(id){
   for(const [k,w] of Object.entries(state.weeks)){const e=w.events.find(x=>x.id===id);if(e)return {k,w,e}}
@@ -1934,11 +1999,11 @@ const TOOLS=[
     const days=repeat_weekly&&Array.isArray(a.days)?[...new Set(a.days.map(Number).filter(d=>d>=0&&d<=6))]:null;
     if(days&&days.length){
       const k0=dkey(weekStart(new Date()));
-      for(const day of days)state.recurring.push({id:'r-'+uid(),type,title,day,start:normT(start),end:normT(end),from:recFrom(a),...detailsOf(a),...(a.reminder?{reminder:true}:{})});
+      for(const day of days)state.recurring.push({id:'r-'+uid(),type,title,day,start:normT(start),end:normT(end),from:recFrom(a),...detailsOf(a),...flagsOf(a)});
       actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${days.length===7?'כל יום':days.map(d=>DSHORT[d]).join(',')} ${normT(start)}-${normT(end)} · כל שבוע`);
       save();render();return {ok:true,conflicts:days.flatMap(d=>items(d,k0).filter(e=>e.title===title).flatMap(e=>conflictsWith(e.id,k0,d)))};
     }
-    const {k,day}=locate(a.date);const data={type,title,day,start:normT(start),end:normT(end),...detailsOf(a),...(a.reminder?{reminder:true}:{})};let id;
+    const {k,day}=locate(a.date);const data={type,title,day,start:normT(start),end:normT(end),...detailsOf(a),...flagsOf(a)};let id;
     if(repeat_weekly){id='r-'+uid();state.recurring.push({id,...data,from:recFrom(a)})}else{id=uid();W(k).events.push({id,done:false,...data})}
     actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${DAYS[day]} ${trange(data.start,data.end)}${repeat_weekly?' · כל שבוע':''}`);
     save();render();return {ok:true,id,conflicts:conflictsWith(id,k,day)};
@@ -1949,7 +2014,7 @@ const TOOLS=[
     const {id,date,new_date,start,end,title,type,apply_to_all_weeks,repeat_weekly}=a;
     if(start&&!okTime(start)||end&&!okTime(end))throw new Error('times must be HH:MM');
     const {k}=locate(date);const tgt=locate(new_date||date);
-    const patch={...detailsOf(a,true)};if(start)patch.start=normT(start);if(end)patch.end=normT(end);if(title)patch.title=title;if(type&&TYPES[type])patch.type=type;
+    const patch={...detailsOf(a,true)};if(typeof a.protected==='boolean')patch.protected=a.protected;if(start)patch.start=normT(start);if(end)patch.end=normT(end);if(title)patch.title=title;if(type&&TYPES[type])patch.type=type;
     const r=state.recurring.find(x=>x.id===id);let nid=id,before,after;
     if(!r&&repeat_weekly){
       // "make it fixed": a one-time event becomes a weekly one
@@ -1991,7 +2056,7 @@ const TOOLS=[
 function detTxt(e){
   const d=detailsOf(e);const p=[];
   if(d.location)p.push('location: '+d.location);if(d.phone)p.push('phone: '+d.phone);if(d.link)p.push('link: '+d.link);if(d.notes)p.push('notes: '+d.notes.replace(/\s+/g,' ').slice(0,120));
-  return (isReminder(e)?' (reminder)':'')+(p.length?' {'+p.join('; ')+'}':'');
+  return (isReminder(e)?' (reminder)':'')+(e.goal?' (weekly goal)':'')+(e.protected||e.type==='partner'?' (PROTECTED)':'')+(e.moved>=2?` (postponed ${e.moved}x)`:'')+(p.length?' {'+p.join('; ')+'}':'');
 }
 function rangeText(from,days){
   const out=[];const today=dkey(new Date());
@@ -2089,6 +2154,19 @@ SIZE LIMIT (important, or your answer gets cut off):
 - At most 12 actions per answer. For the same weekly event on several weekdays use ONE add with "days" instead of one action per day.
 - Requests that would need many events a day (e.g. "drink water every 2 hours every day") are not a good fit for a calendar: do NOT create dozens of events. Suggest something smaller (e.g. 3 fixed reminders a day: 10:00, 14:00, 18:00, every day) and ask if that works, actions [] until they agree.
 
+COACHING SIGNALS (computed by the app from their real calendar):
+${typeof coachSignals==='function'?coachSignals():''}
+
+HOW YOU COACH (based on behavior research, keep it practical):
+- WHEN EXACTLY: never leave a task without a day and time. If they give a task with no time, put it in a specific slot and say when ("שמתי את זה מחר ב-9:00, לפני המשמרת"). For an important task add to "notes" a short if-then line ("אם סיימתי את המשמרת, אז שולח את ההצעה מהרכב").
+- WEEKLY PLAN: when they send their weekly plan (one important thing per area), schedule EACH goal at a specific day and time this week with "goal":true, sized realistically, and list when each one is.
+- PROTECTED TIME: events marked protected (and partner/family time) are FIXED: never move them, never schedule on top of them, never suggest dropping them. Use "protected":true when they say something must not be touched (sleep, kids, date night).
+- PLANNING FACTOR: if the signals say tasks take longer than planned, make blocks longer by that factor and say so once.
+- POSTPONED TASKS: a task postponed 2+ times: suggest shrinking it to a 10-15 minute first step at a specific time, instead of moving it again.
+- OVERLOADED DAY (over 10 hours): suggest what to move or drop, don't add more.
+- HARD WEEK: no blame, ever. Offer a fresh start with only 1-2 important things.
+- Not a therapist: if they describe distress, burnout, depression or a relationship crisis, answer warmly, suggest talking to someone close or a professional, and keep any calendar help light.
+
 WEEKLY EVENTS START TODAY:
 - A weekly ("קבוע") event starts from today (or from the date they mention) and goes forward. It must NOT appear in past weeks. Only if they explicitly ask to also put it in the past (e.g. "גם בשבועות שעברו", "מתחילת החודש") add "from_date":"YYYY-MM-DD" with that earlier date.
 
@@ -2116,7 +2194,7 @@ COACHING:
 REPLY with ONLY one valid JSON object, no other text, no code fences. Inside JSON strings never use a raw double-quote character: write Hebrew abbreviations with ״ (e.g. מע״מ).
 {"reply":"short casual Hebrew message, 1-4 lines, saying what you did","actions":[ ... ],"memory":"(optional)","tip":"(optional)"}
 Action shapes:
-{"op":"add","date":"YYYY-MM-DD","type":"shift|business|workout|partner|other","title":"short Hebrew title","start":"HH:MM","end":"HH:MM","repeat_weekly":false,"reminder":"(optional) true for a reminder","notes":"(optional)","location":"(optional)","phone":"(optional)","link":"(optional)"}
+{"op":"add","date":"YYYY-MM-DD","type":"shift|business|workout|partner|other","title":"short Hebrew title","start":"HH:MM","end":"HH:MM","repeat_weekly":false,"reminder":"(optional) true for a reminder","goal":"(optional) true for a goal from the weekly plan","protected":"(optional) true = never move it","notes":"(optional)","location":"(optional)","phone":"(optional)","link":"(optional)"}
 {"op":"add","type":"...","title":"...","start":"HH:MM","end":"HH:MM","repeat_weekly":true,"days":[0,2,4]}  ← weekly on several weekdays (0=Sunday ... 6=Saturday), no date needed. Optional "from_date" only when they ask to include past dates.
 {"op":"update","id":"<id>","date":"<current date of that occurrence>","new_date":"YYYY-MM-DD (optional)","start":"HH:MM (optional)","end":"HH:MM (optional)","title":"(optional)","notes/location/phone/link":"(optional, \\"\\" clears it)","apply_to_all_weeks":false,"repeat_weekly":"(optional) true turns a one-time event into a weekly one"}
 {"op":"delete","id":"<id>","date":"YYYY-MM-DD","apply_to_all_weeks":false}
@@ -2163,11 +2241,20 @@ THE WEEK BEING PLANNED (${dkey(curWS)}), today is ${dkey(n)}:
 ${lines.join('\n')}
 Workout goal: ${state.settings.goal}x/week.
 
-Write exactly 3 tips in Hebrew that would make THIS week more effective for them: concrete and specific to their schedule (mention real days/times/tasks), e.g. where to batch tasks, a gap to use, an overloaded day to lighten, a slipping task to fix, protecting rest/partner time, workouts vs goal. No generic advice. If the memory is empty, make one of the tips a suggestion to tell the assistant about themselves.
+SIGNALS FROM THEIR REAL BEHAVIOR:
+${typeof coachSignals==='function'?coachSignals():''}
+
+Write exactly 3 tips in Hebrew that would make THIS week more effective for them. Every tip MUST follow these rules (from behavior-change research):
+1. Built on a real signal above or a real item in their week (mention the actual day/time/task), never generic advice ("use Pomodoro").
+2. ONE small action with a day and time ("ביום שלישי ב-9:00, 15 דקות ל..."), not a principle.
+3. Something they can do right away; prefer a step the assistant can put in the calendar.
+4. No blame or guilt; frame it as a fix ("בוא נקטין את הצעד הראשון"), never as failure.
+5. Prefer, in this order: a postponed task to shrink, a missing important area (family/partner/self) to protect, an overloaded day to lighten, the planning factor, a gap to use, workouts vs goal. If the week is not planned yet, one tip should be to plan it (10 minutes).
+If the memory is empty, make one of the tips a suggestion to tell the assistant about themselves.
 Use the grammatical gender from the memory if known, otherwise neutral Hebrew.
 Reply with ONLY JSON: {"tips":[{"title":"2-5 words","body":"1-2 short sentences"}]}`;
   try{
-    const res=await sampleFn.json(prompt,{cache:false,modelTier:'default'});
+    const res=await sampleFn.json(prompt,{cache:false,modelTier:'default',kind:'tips'});
     const itemsT=(res&&Array.isArray(res.tips)?res.tips:[]).slice(0,3).map(x=>({title:String(x.title||''),body:String(x.body||'')}));
     if(itemsT.length){state.tips={week:wk(),items:itemsT,at:Date.now()};save()}
     else toast('לא הצלחתי להכין טיפים, נסה שוב');
@@ -2236,7 +2323,7 @@ function fixConflicts(){
   for(let i=0;i<21;i++){
     const d=addDays(start,i);const k=dkey(weekStart(d)),day=d.getDay(),ds=dkey(d);
     const list=items(day,k);const bad=conflictsOf(list);if(!bad.size)continue;
-    const flex=list.filter(e=>bad.has(e.id)&&!e.recurring&&['business','other','workout'].includes(e.type)).pop();
+    const flex=list.filter(e=>bad.has(e.id)&&!e.recurring&&!e.protected&&['business','other','workout'].includes(e.type)).pop();
     if(!flex)continue;
     const [s0,e0]=span(flex);const dur=e0-s0;
     const w=W(k);const saved=w.events;w.events=saved.filter(x=>x.id!==flex.id);
@@ -2599,5 +2686,6 @@ render();
 if(view==='y')setTimeout(scrollToCurMonth,300);
 setTimeout(maybeOnboard,400);
 </script>
+<script src="coach.js"></script>
 </body>
 </html>

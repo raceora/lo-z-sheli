@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#8B5CF6">
+<title>לוח בקרה · הלו״ז שלי</title>
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Rubik',system-ui,sans-serif;background:#F6F5FB;color:#15131F;padding:calc(16px + env(safe-area-inset-top)) 14px 40px}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+h1{font-size:24px;font-weight:800}
+h1 small{display:block;font-size:12.5px;font-weight:500;color:#6B6E80}
+h2{font-size:17px;font-weight:700;margin:22px 0 10px}
+.test{background:#FEF3C7;color:#92400E;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kpi{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 0 0 1px rgba(139,92,246,.18)}
+.kpi span{display:block;font-size:12.5px;color:#6B6E80}
+.kpi b{display:block;font-size:26px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi small{font-size:11.5px;color:#6B6E80}
+.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 0 0 1px rgba(139,92,246,.18)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid #EEECF5;white-space:nowrap}
+th{font-size:12px;color:#6B6E80;font-weight:600}
+td.n,th.n{text-align:left;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.bars{display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:8px}
+.bars>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
+.bars i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:#8B5CF6}
+.bars em{font-style:normal;font-size:11px;font-weight:600}
+.bars small{font-size:10px;color:#6B6E80;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:800px){.grid2{grid-template-columns:1fr 1fr}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select{font-family:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid #DDD8F0;background:#fff;color:inherit}
+input{min-width:0;flex:1}
+button{font-family:inherit;font-size:14px;font-weight:600;padding:10px 14px;border-radius:12px;border:none;background:#8B5CF6;color:#fff;cursor:pointer}
+button.ghost{background:#EEE9FF;color:#6D28D9}
+.muted{color:#6B6E80;font-size:13px;line-height:1.6}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;background:#EEE9FF;color:#6D28D9}
+.pill.comp{background:#DCFCE7;color:#166534}
+#login{max-width:380px;margin:60px auto;display:grid;gap:10px}
+#msg{min-height:20px;font-size:13.5px;color:#B91C1C}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>לוח בקרה<small>הלו״ז שלי · לבעלים בלבד</small></h1><button class="ghost hide" id="refresh">רענן</button></header>
+
+  <form id="login" class="hide">
+    <p class="muted">התחבר עם חשבון הבעלים של האפליקציה (raceora1@gmail.com).</p>
+    <input id="lEmail" type="email" autocomplete="username" placeholder="אימייל">
+    <input id="lPass" type="password" autocomplete="current-password" placeholder="סיסמה">
+    <button type="submit">התחברות</button>
+    <div id="msg"></div>
+  </form>
+
+  <div id="app" class="hide">
+    <div class="test">🧪 <b>מצב ניסיון.</b> החבילות עוד לא פעילות ואין גבייה. כל המשתמשים מקבלים הכול. המספרים של הכנסות מראים כמה <b>היה</b> נכנס אילו החבילות היו פעילות.</div>
+
+    <h2>👥 משתמשים</h2>
+    <div class="kpis" id="kUsers"></div>
+
+    <h2>📈 השתפרות המשתמשים</h2>
+    <div class="grid2">
+      <div class="kpis" id="kScore"></div>
+      <div class="card"><div class="muted">ציון שבועי ממוצע (0–100), 10 שבועות אחרונים</div><div class="bars" id="scoreBars"></div></div>
+    </div>
+
+    <h2>🧭 שימוש בפיצ׳רים (30 יום)</h2>
+    <div class="card scroll"><table id="tEvents"></table></div>
+
+    <h2>💳 חבילות</h2>
+    <div class="card scroll"><table id="tPlans"></table></div>
+    <div class="card" style="margin-top:10px">
+      <b>🎁 מנוי חינם לאנשים קרובים</b>
+      <p class="muted" style="margin:6px 0 8px">כותבים שם משתמש או אימייל של מישהו שכבר נרשם לאפליקציה.</p>
+      <div class="row"><input id="gWho" placeholder="שם משתמש או אימייל"><select id="gPlan"></select><button id="gGo">תן מנוי חינם</button></div>
+      <div class="muted" id="gMsg" style="margin-top:6px"></div>
+    </div>
+
+    <h2>🤖 העוזר: טוקנים ועלויות (30 יום)</h2>
+    <div class="grid2">
+      <div class="card scroll"><table id="tTokPlan"></table><div style="height:10px"></div><table id="tTokKind"></table></div>
+      <div class="card"><div class="muted">טוקנים ליום (קלט + פלט)</div><div class="bars" id="tokBars"></div></div>
+    </div>
+    <div class="card" style="margin-top:10px">
+      <b>💲 מחיר העוזר</b>
+      <p class="muted" style="margin:6px 0 8px">כדי לראות עלות בשקלים, הזן את המחיר של המודל מהאתר של Anthropic (בדולרים למיליון טוקנים) ואת שער הדולר.</p>
+      <div class="row"><input id="cIn" inputmode="decimal" placeholder="קלט $ למיליון"><input id="cOut" inputmode="decimal" placeholder="פלט $ למיליון"><input id="cFx" inputmode="decimal" placeholder="שער דולר ₪"><button id="cSave">שמור</button></div>
+    </div>
+
+    <h2>🗂️ כל המשתמשים</h2>
+    <div class="card scroll"><table id="tUsers"></table></div>
+    <p class="muted" style="margin-top:14px">הנתונים כאן מצטברים מהשימוש באפליקציה: שמות פעולות, מספרי טוקנים וציונים שבועיים. תוכן היומן ותוכן השיחות עם העוזר לא מוצגים כאן.</p>
+  </div>
+</div>
+<script>
+const CFG=window.APP_CONFIG||{};
+// its own sign-in, separate from the app's: signing in here as the owner does not sign you out of your own planner
+const sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'lozsheli-admin-auth'}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=n=>(+n||0).toLocaleString('he-IL');
+const kpi=(label,val,sub)=>`<div class="kpi"><span>${label}</span><b>${val??'–'}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+const EVN={app_open:'פתיחות של האפליקציה',week_plan:'תכנון שבועי',evening_summary:'סיכום ערב',evening_action:'פעולות בסיכום ערב',task_done:'משימות שסומנו כבוצעו',estimate:'דיווחים על זמן אמיתי',progress_open:'כניסות למסך ההתקדמות',notify_on:'הפעלת התראות'};
+const KIND={chat:'צ׳אט עם העוזר',tips:'טיפים'};
+let PLANS=[],CONF={};
+function bars(el,rows,label,val){
+  const max=Math.max(1,...rows.map(val));
+  $(el).innerHTML=rows.length?rows.map(r=>`<div><em>${num(val(r))}</em><i style="height:${Math.max(3,val(r)/max*100)}%"></i><small>${label(r)}</small></div>`).join(''):'<p class="muted">עוד אין נתונים</p>';
+}
+const shortDate=d=>{const x=new Date(d+'T00:00');return x.getDate()+'.'+(x.getMonth()+1)};
+function costILS(i,o){const c=CONF.ai_cost||{};if(!c.input_usd_per_m||!c.output_usd_per_m||!c.usd_ils)return null;return ((i/1e6)*c.input_usd_per_m+(o/1e6)*c.output_usd_per_m)*c.usd_ils}
+async function load(){
+  const [{data:s,error:e1},{data:users,error:e2}]=await Promise.all([sb.rpc('admin_stats'),sb.rpc('admin_users')]);
+  if(e1||e2){$('app').classList.add('hide');$('login').classList.remove('hide');$('msg').textContent='לחשבון הזה אין הרשאה ללוח הבקרה.';return}
+  $('login').classList.add('hide');$('app').classList.remove('hide');$('refresh').classList.remove('hide');
+  CONF=s.config||{};PLANS=s.plans||[];
+  $('kUsers').innerHTML=kpi('משתמשים רשומים',num(s.users_total))+kpi('הצטרפו השבוע',num(s.signups_7d),`${num(s.signups_30d)} ב-30 יום`)+
+    kpi('פעילים היום',num(s.active_1d))+kpi('פעילים השבוע',num(s.active_7d))+kpi('פעילים החודש',num(s.active_30d))+
+    kpi('נשארו אחרי חודש',s.retention_4w==null?'–':s.retention_4w+'%','מאלה שנרשמו לפני 4 שבועות+')+kpi('הפעילו התראות',num(s.notify_users))+
+    kpi('תכננו את השבוע',num(s.weekplan_users_7d),'השבוע הנוכחי');
+  $('kScore').innerHTML=kpi('ציון ממוצע',s.score_avg_latest??'–',`${num(s.score_users)} משתמשים עם ציון`)+
+    kpi('שיפור ממוצע',s.improvement_avg==null?'–':(s.improvement_avg>0?'+':'')+s.improvement_avg,'מהשבוע הראשון לאחרון (3+ שבועות)')+
+    kpi('משתפרים',s.improving_pct==null?'–':s.improving_pct+'%','מהמשתמשים עם 3+ שבועות');
+  bars('scoreBars',s.score_by_week||[],r=>shortDate(r.week),r=>r.avg);
+  const ev=s.events_30d||{},evu=s.event_users_30d||{};
+  $('tEvents').innerHTML='<tr><th>פעולה</th><th class="n">כמה פעמים</th><th class="n">כמה משתמשים</th></tr>'+
+    (Object.keys(ev).length?Object.keys(ev).sort((a,b)=>ev[b]-ev[a]).map(k=>`<tr><td>${esc(EVN[k]||k)}</td><td class="n">${num(ev[k])}</td><td class="n">${num(evu[k])}</td></tr>`).join(''):'<tr><td colspan="3" class="muted">עוד אין נתונים. הם יתחילו להצטבר מהעדכון הזה.</td></tr>');
+  $('tPlans').innerHTML='<tr><th>חבילה</th><th class="n">מחיר לחודש</th><th class="n">משתמשים</th><th class="n">מתוכם חינם (מתנה)</th><th class="n">היו משלמים</th><th class="n">הכנסה חודשית אילו נגבה</th></tr>'+
+    PLANS.map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${num(p.price)} ₪</td><td class="n">${num(p.users)}</td><td class="n">${num(p.comp)}</td><td class="n">${num(p.paying)}</td><td class="n">${num(p.paying*p.price)} ₪</td></tr>`).join('')+
+    `<tr><td><b>סה״כ</b></td><td></td><td></td><td></td><td></td><td class="n"><b>${num(s.mrr_ils_if_charged)} ₪</b> <span class="pill">בפועל: 0 ₪</span></td></tr>`;
+  $('gPlan').innerHTML=PLANS.filter(p=>p.id!=='free').map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  const tokRow=(name,r)=>{const c=costILS(+r.input,+r.output);return `<tr><td>${esc(name)}</td><td class="n">${num(r.requests)}</td><td class="n">${num(r.input)}</td><td class="n">${num(r.output)}</td><td class="n">${c==null?'–':c.toFixed(2)+' ₪'}</td></tr>`};
+  const th='<th class="n">בקשות</th><th class="n">טוקנים קלט</th><th class="n">טוקנים פלט</th><th class="n">עלות</th>';
+  $('tTokPlan').innerHTML=`<tr><th>לפי חבילה</th>${th}</tr>`+((s.tokens_by_plan||[]).map(r=>tokRow((PLANS.find(p=>p.id===r.plan)||{}).name||r.plan,r)).join('')||'<tr><td colspan="5" class="muted">עוד אין נתונים</td></tr>');
+  $('tTokKind').innerHTML=`<tr><th>לפי שימוש</th>${th}</tr>`+((s.tokens_by_kind||[]).map(r=>tokRow(KIND[r.kind]||r.kind,r)).join('')||'<tr><td colspan="5" class="muted">עוד אין נתונים</td></tr>');
+  bars('tokBars',s.tokens_by_day||[],r=>shortDate(r.day),r=>(+r.input)+(+r.output));
+  const c=CONF.ai_cost||{};$('cIn').value=c.input_usd_per_m??'';$('cOut').value=c.output_usd_per_m??'';$('cFx').value=c.usd_ils??'';
+  $('tUsers').innerHTML='<tr><th>שם משתמש</th><th>אימייל</th><th>חבילה</th><th>הצטרף</th><th>פעיל לאחרונה</th><th class="n">בקשות לעוזר</th><th class="n">טוקנים</th><th class="n">ציון</th><th>התראות</th><th></th></tr>'+
+    (users||[]).map(u=>`<tr><td>${esc(u.username||'')}</td><td>${esc(u.email||'')}</td><td>${esc((PLANS.find(p=>p.id===u.plan)||{}).name||u.plan)} ${u.comp?'<span class="pill comp">מתנה</span>':''}</td>
+      <td>${u.created_at?new Date(u.created_at).toLocaleDateString('he-IL'):''}</td><td>${u.last_active?new Date(u.last_active).toLocaleDateString('he-IL'):'–'}</td>
+      <td class="n">${num(u.ai_30d)}</td><td class="n">${num(u.tokens_30d)}</td><td class="n">${u.last_score??'–'}</td><td>${u.notify?'🔔':''}</td>
+      <td>${u.comp?`<button class="ghost" data-revoke="${esc(u.email)}">בטל מתנה</button>`:`<button class="ghost" data-give="${esc(u.email)}">🎁 מתנה</button>`}</td></tr>`).join('');
+}
+async function setPlan(who,plan,comp,note){
+  const {data,error}=await sb.rpc('admin_set_plan',{p_who:who,p_plan:plan,p_comp:comp,p_note:note||null});
+  if(error)return 'error';return data;
+}
+$('gGo').onclick=async()=>{
+  const who=$('gWho').value.trim();if(!who)return;
+  const r=await setPlan(who,$('gPlan').value,true,'מתנה מהבעלים');
+  $('gMsg').textContent=r==='ok'?'✅ ניתן מנוי חינם':r==='not_found'?'לא מצאתי משתמש כזה. הוא צריך קודם להירשם לאפליקציה.':'משהו השתבש, נסה שוב';
+  if(r==='ok'){$('gWho').value='';load()}
+};
+$('tUsers').addEventListener('click',async e=>{
+  const g=e.target.closest('[data-give]'),r=e.target.closest('[data-revoke]');
+  if(g){const plan=(PLANS.find(p=>p.id==='premium')||PLANS[1]||{}).id;if(!plan)return;if(await setPlan(g.dataset.give,plan,true,'מתנה מהבעלים')==='ok')load()}
+  if(r){if(!confirm('לבטל את המתנה ולהחזיר לחבילה החינמית?'))return;if(await setPlan(r.dataset.revoke,'free',false,null)==='ok')load()}
+});
+$('cSave').onclick=async()=>{
+  const v=x=>{const n=parseFloat(String(x).replace(',','.'));return isFinite(n)?n:null};
+  const {error}=await sb.rpc('admin_set_config',{p_key:'ai_cost',p_value:{input_usd_per_m:v($('cIn').value),output_usd_per_m:v($('cOut').value),usd_ils:v($('cFx').value)}});
+  if(!error)load();
+};
+$('refresh').onclick=load;
+$('login').addEventListener('submit',async e=>{
+  e.preventDefault();$('msg').textContent='';
+  const {error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});
+  if(error){$('msg').textContent='האימייל או הסיסמה לא נכונים';return}
+  load();
+});
+(async()=>{
+  const {data:{session}}=await sb.auth.getSession();
+  if(session)load();else $('login').classList.remove('hide');
+})();
+</script>
+</body>
+</html>
