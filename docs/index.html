@@ -556,11 +556,16 @@ body.inv .coachscore{color:#C4B5FD;background:rgba(139,92,246,.18)}
 .pmonth span{font-size:12px;color:var(--muted)}
 .pmonth small{font-size:11px}
 .estbar{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translate(-50%,160%);width:min(440px,calc(100% - 24px));background:#1C1B26;color:#F4F4FA;border:1px solid rgba(167,139,250,.6);border-radius:16px;padding:10px 12px;z-index:30;font-size:13.5px;transition:transform .3s cubic-bezier(.2,.9,.3,1.2);box-shadow:0 10px 30px rgba(0,0,0,.4)}
-.estbar.show{transform:translate(-50%,0)}
+.estbar{opacity:0;visibility:hidden;pointer-events:none}
+.estbar.show{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto}
 .estbar div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .estbar button{padding:6px 10px;border-radius:999px;font-size:12.5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
 .estbar button[data-r=x]{margin-inline-start:auto}
 @media(max-width:599px){body.ph #coach{order:1}}
+.pwwrap{position:relative;display:flex}
+.pwwrap input{flex:1;min-width:0;padding-left:46px!important}
+.pweye{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--muted)}
+.pweye:hover{color:var(--ink)}
 .legal{font-size:12.5px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.6}
 .legal a{color:inherit;text-decoration:underline}
 .authlegal{margin-top:14px;max-width:320px;margin-inline:auto}
@@ -1756,9 +1761,25 @@ const AUTH_VIEWS={
     '<button type="button" class="linkbtn" id="aResend">לא קיבלתי, שלח שוב</button>'},
   newpass:{sub:'בחר סיסמה חדשה לחשבון שלך',btn:'שמור סיסמה חדשה',html:()=>inp('aPass','password','סיסמה חדשה (6 תווים לפחות)','new-password')+inp('aPass2','password','אימות סיסמה','new-password')},
 };
+// 👁️ next to every password field: tap to show / hide what you typed
+const EYE_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.1 10.1 0 0 1 12 19c-7 0-11-7-11-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 11 7 11 7a18.6 18.6 0 0 1-2.16 3.19M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>';
+function addPasswordEyes(root){
+  root.querySelectorAll('input[type=password]').forEach(inp=>{
+    if(inp.parentElement.classList.contains('pwwrap'))return;
+    const w=document.createElement('div');w.className='pwwrap';
+    inp.parentNode.insertBefore(w,inp);w.appendChild(inp);
+    const b=document.createElement('button');b.type='button';b.className='pweye';b.innerHTML=EYE_ON;
+    b.setAttribute('aria-label','הצג סיסמה');b.title='הצג סיסמה';
+    b.onclick=()=>{const show=inp.type==='password';inp.type=show?'text':'password';b.innerHTML=show?EYE_OFF:EYE_ON;
+      b.setAttribute('aria-label',show?'הסתר סיסמה':'הצג סיסמה');b.title=b.getAttribute('aria-label');inp.focus()};
+    w.appendChild(b);
+  });
+}
 function setAuthMode(m){
   authMode=m;const v=AUTH_VIEWS[m];
   $('authForm').innerHTML=v.html()+`<button type="submit" class="btn main" id="aSubmit">${v.btn}</button>`;
+  addPasswordEyes($('authForm'));
   $('authSub').textContent=v.sub||(m==='verify'?'כמעט סיימנו!':'איפוס סיסמה');
   authMsg('');
   const first=$('authForm').querySelector('input');if(first&&matchMedia('(hover:hover)').matches)first.focus();
