@@ -35,10 +35,11 @@ td.n,th.n{text-align:left;font-variant-numeric:tabular-nums}
 .bars i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:#8B5CF6}
 .bars em{font-style:normal;font-size:11px;font-weight:600}
 .bars small{font-size:10px;color:#6B6E80;white-space:nowrap}
-.grid2{display:grid;grid-template-columns:1fr;gap:12px}
-@media(min-width:800px){.grid2{grid-template-columns:1fr 1fr}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.grid2>*,.wrap>*{min-width:0;max-width:100%}
+@media(min-width:800px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-input,select{font-family:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid #DDD8F0;background:#fff;color:inherit}
+input,select,textarea{font-family:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid #DDD8F0;background:#fff;color:inherit}
 input{min-width:0;flex:1}
 button{font-family:inherit;font-size:14px;font-weight:600;padding:10px 14px;border-radius:12px;border:none;background:#8B5CF6;color:#fff;cursor:pointer}
 button.ghost{background:#EEE9FF;color:#6D28D9}
