@@ -605,6 +605,18 @@ h1 .hi .hie{font-size:14px;line-height:1}
   body.nl .composer{padding-bottom:74px}
   body.nl .sheet:not(.chatsheet){padding-bottom:92px}
 }
+
+/* ---------- time-of-day background (morning / noon / evening / night) ---------- */
+body.tod-morning{--todbg:linear-gradient(180deg,#FFE1C7 0%,#FFF3E6 42%,#FFFBF6 100%);background:#FFF3E6}
+body.tod-noon{--todbg:linear-gradient(180deg,#D9E8FF 0%,#EFF5FF 42%,#FAFCFF 100%);background:#EFF5FF}
+body.tod-evening{--todbg:linear-gradient(180deg,#5B2A86 0%,#2E1B4F 40%,#17122A 100%);background:#2E1B4F}
+body.tod-night{--todbg:linear-gradient(180deg,#0B1230 0%,#0D0D1C 45%,#09090F 100%);background:#0D0D1C}
+body.tod::before{display:block;position:fixed;inset:0;top:0;right:0;bottom:0;left:0;width:auto;height:auto;border-radius:0;filter:none;opacity:1;animation:none;z-index:-1;background:var(--todbg)}
+body.tod::after{display:none}
+body.tod-light h1,body.tod-light h1 .hi{color:#15131F}
+body.tod-light .sync,body.tod-light h1 .hi,body.tod-light .kbd{color:#5E6072}
+body.tod-dark h1{color:#F6F1FF}
+body.tod-dark .sync,body.tod-dark h1 .hi,body.tod-dark .kbd{color:#C9BDE6}
 </style>
 </head>
 <body>
@@ -2440,6 +2452,19 @@ function applyTheme(inv){document.body.classList.toggle('inv',inv);document.docu
 let invTheme=false;try{invTheme=localStorage.getItem('sched-theme')==='inv'}catch(e){}
 applyTheme(invTheme);
 $('themeBtn').onclick=()=>{invTheme=!invTheme;applyTheme(invTheme);try{localStorage.setItem('sched-theme',invTheme?'inv':'')}catch(e){}};
+
+/* ---------- time-of-day background: changes by the hour ---------- */
+const TOD_COLOR={morning:'#FFE1C7',noon:'#D9E8FF',evening:'#5B2A86',night:'#0B1230'};
+function todNow(h){h=h==null?new Date().getHours():h;return h>=6&&h<11?'morning':h>=11&&h<17?'noon':h>=17&&h<21?'evening':'night'}
+function applyTod(force){
+  const t=force||todNow(),b=document.body;
+  ['morning','noon','evening','night'].forEach(x=>b.classList.toggle('tod-'+x,x===t));
+  const dark=t==='evening'||t==='night';
+  b.classList.add('tod');b.classList.toggle('tod-dark',dark);b.classList.toggle('tod-light',!dark);
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',TOD_COLOR[t]);
+}
+applyTod();setInterval(()=>applyTod(),60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyTod()});
 
 /* ---------- keyboard shortcuts (desktop) ---------- */
 document.addEventListener('keydown',e=>{
