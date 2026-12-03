@@ -620,6 +620,35 @@ body.tod-dark .sync,body.tod-dark h1 .hi,body.tod-dark .kbd{color:#C9BDE6}
 
 /* phone: a little more air above the header */
 @media(max-width:699px){.wrap{padding-top:42px}}
+
+/* ---------- day view timeline ---------- */
+.dt-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:4px}
+.dt-list{position:relative;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.dt-list::before{content:"";position:absolute;inset-inline-start:46px;top:6px;bottom:6px;width:2px;border-radius:2px;background:rgba(var(--tw),.08)}
+.dt-t{flex:none;width:40px;font-size:12.5px;font-weight:600;color:var(--muted);direction:ltr;text-align:end;font-variant-numeric:tabular-nums;line-height:1.25;padding-top:14px}
+.dt-t small{display:block;font-size:11px;font-weight:500;opacity:.75}
+.dt-row{display:flex;gap:14px;align-items:stretch}
+.dt-ev{flex:1;min-width:0}
+.dt-ev .ev{margin-top:0;min-height:calc(56px + var(--h,0px));align-items:flex-start;padding-top:13px}
+.dt-ev .ev .check{margin-top:2px}
+.dt-ev .ev.live{border-color:rgba(167,139,250,.9);box-shadow:0 0 14px rgba(139,92,246,.45)}
+.dt-live{display:inline-block;margin-inline-start:8px;font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:999px;padding:2px 8px;vertical-align:2px}
+.dt-free{display:flex;gap:14px;align-items:center;width:100%;text-align:start;color:var(--muted)}
+.dt-free .dt-t{padding-top:0;opacity:.6}
+.dt-fl{flex:1;min-width:0;border:1.5px dashed rgba(var(--tw),.16);border-radius:14px;padding:11px 12px;padding-inline-end:64px;font-size:13px}
+.dt-plus{position:absolute;inset-inline-end:12px;font-size:12.5px;font-weight:600;color:var(--accent)}
+.dt-free{position:relative}
+.dt-free:hover .dt-fl{border-color:var(--accent);color:var(--ink)}
+.dt-now{display:flex;gap:14px;align-items:center;color:var(--accent);font-size:12px;font-weight:700}
+.dt-now .dt-t{padding-top:0;color:var(--accent)}
+.dt-now i{flex:1;height:2px;border-radius:2px;background:var(--accent);box-shadow:0 0 8px rgba(139,92,246,.7);position:relative}
+.dt-now i::before{content:"";position:absolute;inset-inline-start:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.dt-card{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-top:12px;font-size:20px}
+.dt-card span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dt-card b{font-size:15px;font-weight:600;color:var(--ink)}
+.dt-card small{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-card em{font-style:normal;font-size:22px;color:var(--muted)}
+.dt-card,.dt-eve{border:1px solid rgba(167,139,250,.85)!important;box-shadow:0 0 0 1px rgba(139,92,246,.25),0 0 14px rgba(139,92,246,.45)}
 </style>
 </head>
 <body>
@@ -1125,8 +1154,57 @@ function renderDay(){
   const diff=Math.round((curDate-today)/864e5);
   const lbl=diff===0?'היום':diff===1?'מחר':diff===-1?'אתמול':DAYS[curDate.getDay()];
   $('range').innerHTML=`${curDate.getDate()} ב${MONTHS[curDate.getMonth()]}<small>${lbl}</small>`;
-  if(diff===0)renderNow();
-  $('days').innerHTML=dayCard(curDate.getDay(),todayIdx(),true);
+  $('days').innerHTML=dayTimeline(curDate,diff);
+}
+/* ---------- day view: timeline + free slots + tomorrow / evening card ---------- */
+function evRowHtml(e,bad,live){
+  const T=TYPES[e.type];
+  return `<div class="ev ${e.done?'isdone':''} ${bad.has(e.id)?'conflict':''} ${live?'live':''}" style="--c:${T.c}" data-ev="${e.id}">
+      <button class="check" data-done="${e.id}" title="סמן כבוצע">${e.done?'✓':''}</button>
+      <div class="evbody">
+        <div class="evtitle">${esc(e.title||T.label)}${live?'<span class="dt-live">עכשיו</span>':''}</div>
+        <div class="evmeta"><span class="tlabel">${isReminder(e)?'🔔 תזכורת':T.label}</span> · ${isReminder(e)?e.start:trange(e.start,e.end)}${e.protected?' · <span class="rep">🛡️ מוגן</span>':''}${e.recurring?' · <span class="rep">🔁 כל שבוע</span>':''}${bad.has(e.id)?' · <span class="warn">מתנגש!</span>':''}</div>
+        ${evExtras(e)}
+      </div></div>`;
+}
+function dayTimeline(date,diff){
+  const d=date.getDay(),list=items(d).slice().sort((a,b)=>toMin(a.start)-toMin(b.start));
+  const bad=conflictsOf(list);
+  const isToday=diff===0,past=diff<0;
+  const n=new Date(),nm=n.getHours()*60+n.getMinutes();
+  const DAY_S=7*60,DAY_E=23*60,MIN_GAP=30;
+  const fmtH=m=>{const h=m/60;return (Math.round(h*2)/2).toString().replace('.5','.5')};
+  let cursor=isToday?Math.max(DAY_S,Math.ceil(nm/15)*15):DAY_S;
+  let rows='',nowDone=!isToday,free=0;
+  const gap=(a,b)=>{if(past||b-a<MIN_GAP)return;free+=b-a;rows+=`<button class="dt-free" data-free="${d}|${toTime(a)}|${toTime(Math.min(b,a+120))}"><span class="dt-t">${toTime(a)}</span><span class="dt-fl">פנוי <bdi dir="ltr">${toTime(a)}–${toTime(b>=1440?1439:b)}</bdi> · ${fmtH(b-a)} ש׳</span><span class="dt-plus">+ הוסף</span></button>`};
+  const nowLine=()=>{if(nowDone)return;nowDone=true;rows+=`<div class="dt-now"><span class="dt-t">${toTime(nm)}</span><i></i><b>עכשיו</b></div>`};
+  list.forEach(e=>{
+    const rem=isReminder(e),[s,en]=rem?[toMin(e.start),toMin(e.start)]:span(e);
+    if(!nowDone&&s>nm)nowLine();
+    gap(cursor,s);
+    const live=isToday&&!rem&&s<=nm&&nm<en;
+    if(live)nowDone=true;
+    const tall=rem?0:Math.round(Math.min(en-s,300)/300*56);
+    rows+=`<div class="dt-row"><span class="dt-t">${e.start}${rem?'':`<small>${e.end}</small>`}</span><div class="dt-ev" style="--h:${tall}px">${evRowHtml(e,bad,live)}</div></div>`;
+    cursor=Math.max(cursor,rem?cursor:en);
+  });
+  if(isToday&&!nowDone&&nm<DAY_E+60)nowLine();
+  gap(cursor,DAY_E);
+  if(isToday)nowDone=true;
+  const hols=holidaysOn(date);
+  const holHtml=hols.length?`<div class="hols">${hols.map(h=>`<button class="hol ${h.kind}" data-hol="${h.id}" title="לחץ כדי להסתיר">${h.emo} ${esc(h.name)}</button>`).join('')}</div>`:'';
+  const cnt=list.length?`${list.length} ${list.length===1?'דבר':'דברים'}`:'יום פנוי';
+  const freeTxt=!past&&free?` · ${fmtH(free)} ש׳ פנויות`:'';
+  let h=`<div class="day dayview dt ${isToday?'today':''}"><div class="dt-head"><span>${cnt}${freeTxt}</span><button class="addday" data-add="${d}">+ הוסף</button></div>${holHtml}<div class="dt-list">${rows||'<div class="empty">אין כלום ביום הזה</div>'}</div></div>`;
+  // bottom: evening summary (today, from 19:00) + tomorrow
+  if(isToday&&n.getHours()>=19&&typeof openEvening==='function'){
+    const open=typeof openTasksOn==='function'?openTasksOn(n).length:0;
+    h+=`<button class="dt-card dt-eve" data-evening>🌙 <span><b>סיכום ערב</b><small>${open?`${open} ${open===1?'דבר פתוח':'דברים פתוחים'} מהיום. מה עושים איתם?`:'הכול סגור להיום. רוצה לעבור על היום?'}</small></span><em>‹</em></button>`;
+  }
+  const tm=addDays(date,1),tl=itemsOn(tm).slice().sort((a,b)=>toMin(a.start)-toMin(b.start));
+  const tLbl=diff===0?'מחר · ':diff===-1?'היום · ':'';
+  h+=`<button class="dt-card dt-tmr" data-next-day>📅 <span><b>${tLbl}${DAYS[tm.getDay()]} ${tm.getDate()}.${tm.getMonth()+1}</b><small>${tl.length?tl.slice(0,2).map(e=>`<bdi dir="ltr">${e.start}</bdi> ${esc(e.title||TYPES[e.type].label)}`).join(' · ')+(tl.length>2?` · +${tl.length-2}`:''):'עוד אין כלום. יום פנוי.'}</small></span><em>‹</em></button>`;
+  return h;
 }
 function renderMonth(){
   const y=curMonth.getFullYear(),m=curMonth.getMonth();
@@ -1275,6 +1353,10 @@ $('days').addEventListener('click',ev=>{
   if(ym){curMonth=new Date(curYear,+ym.dataset.month,1);view='y';setView('m');return}
   const done=ev.target.closest('[data-done]');
   if(done){ev.stopPropagation();toggleDone(done.dataset.done);return}
+  const fr=ev.target.closest('[data-free]');
+  if(fr){const [fd,fs,fe]=fr.dataset.free.split('|');openEv(null,+fd);$('fStart').value=fs;$('fEnd').value=fe;try{syncPrev()}catch(_){}return}
+  if(ev.target.closest('[data-evening]')){if(typeof openEvening==='function')openEvening();return}
+  if(ev.target.closest('[data-next-day]')){shift(1);return}
   const add=ev.target.closest('[data-add]');
   if(add){openEv(null,+add.dataset.add);return}
   const e=ev.target.closest('[data-ev]');
