@@ -628,7 +628,9 @@ body.tod-dark .sync,body.tod-dark h1 .hi,body.tod-dark .kbd{color:#C9BDE6}
 .dg-hours span{position:absolute;inset-inline-start:0;width:40px;transform:translateY(-50%);font-size:11.5px;font-weight:500;color:var(--muted);direction:ltr;text-align:end;font-variant-numeric:tabular-nums}
 .dg-hours span:first-child{transform:none}
 .dg-grid{position:relative;flex:1;min-width:0;border-inline-start:1px solid rgba(var(--tw),.1);background-image:repeating-linear-gradient(to bottom,rgba(var(--tw),.09) 0,rgba(var(--tw),.09) 1px,transparent 1px,transparent var(--hpx));cursor:pointer}
-.dg-ev{position:absolute;display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:10px;overflow:hidden;cursor:pointer;background:rgba(var(--tw),.06);background:color-mix(in srgb,var(--c) 24%,var(--card));border-inline-start:3px solid var(--c);z-index:2}
+.dg-ev{position:absolute;display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:10px;overflow:hidden;cursor:pointer;background:var(--card);border-inline-start:3px solid var(--c);z-index:2}
+.dg-ev::before{content:"";position:absolute;inset:0;background:var(--c);opacity:.22;pointer-events:none}
+.dg-ev>*{position:relative}
 .dg-ev.live{box-shadow:0 0 0 1.5px var(--accent),0 0 14px rgba(139,92,246,.5)}
 .dg-ev.conflict{box-shadow:0 0 0 1.5px var(--danger)}
 .dg-ev.isdone{opacity:.55}
@@ -654,6 +656,18 @@ body.tod-dark .sync,body.tod-dark h1 .hi,body.tod-dark .kbd{color:#C9BDE6}
 .dt-card small{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dt-card em{font-style:normal;font-size:22px;color:var(--muted)}
 .dt-card,.dt-eve{border:1px solid rgba(167,139,250,.85)!important;box-shadow:0 0 0 1px rgba(139,92,246,.25),0 0 14px rgba(139,92,246,.45)}
+.dt-sum{display:none}
+@media(min-width:1000px){
+  #days.v-d{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:20px;align-items:start}
+  #days.v-d>.day{grid-column:1;grid-row:1/span 9;margin:0}
+  #days.v-d>.dt-card,#days.v-d>.dt-sum{grid-column:2;margin:0 0 12px}
+  .dt-sum{display:block;background:var(--card);border:1px solid rgba(167,139,250,.85);box-shadow:0 0 0 1px rgba(139,92,246,.25),0 0 14px rgba(139,92,246,.45);border-radius:20px;padding:16px}
+  .dt-sum h3{font-size:15px;font-weight:700;margin-bottom:10px}
+  .dt-sum div{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+  .dt-sum div:first-of-type{border-top:none}
+  .dt-sum b{font-weight:600;font-variant-numeric:tabular-nums}
+  .dt-sum i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-inline-end:8px}
+}
 </style>
 </head>
 <body>
@@ -1202,6 +1216,10 @@ function dayTimeline(date,diff){
   let h=`<div class="day dayview dg ${isToday?'today':''}"><div class="dt-head"><span>${cnt}${freeTxt}</span><button class="addday" data-add="${d}">+ הוסף</button></div>${holHtml}
     <div class="dg-wrap"><div class="dg-hours" style="height:${H}px">${hrsHtml}</div>
     <div class="dg-grid" style="height:${H}px;--hpx:${DG_PX}px" data-grid="${d}|${startH}">${gaps}${evs}${nowHtml}</div></div></div>`;
+  // desktop side panel: the day in numbers
+  const byType={};blocks.filter(b=>!b.rem).forEach(b=>{byType[b.e.type]=(byType[b.e.type]||0)+(b.en-b.s)});
+  const doneN=list.filter(e=>e.done).length;
+  h+=`<div class="dt-sum"><h3>היום במספרים</h3>${Object.entries(byType).map(([t,m])=>`<div><span><i style="--c:${TYPES[t].c}"></i>${TYPES[t].label}</span><b>${fmtH(m)} ש׳</b></div>`).join('')}${!past?`<div><span><i style="--c:var(--accent)"></i>זמן פנוי</span><b>${fmtH(free)} ש׳</b></div>`:''}<div><span>✓ בוצעו</span><b>${doneN} מתוך ${list.length}</b></div></div>`;
   // bottom: evening summary (today, from 19:00) + tomorrow
   if(isToday&&n.getHours()>=19&&typeof openEvening==='function'){
     const open=typeof openTasksOn==='function'?openTasksOn(n).length:0;
