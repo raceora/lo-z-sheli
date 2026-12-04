@@ -2075,6 +2075,7 @@ async function aiJson(input,opts={}){
   for(const m of msgs){const l=merged[merged.length-1];if(l&&l.role===m.role)l.content+='\n\n'+m.content;else merged.push({role:m.role,content:m.content})}
   let t=await aiCall(merged,opts);
   let r=parseAi(t);if(r!==undefined)return r;
+  if(opts.noRetry)throw {code:'invalid_json'};
   // usually the answer was too long and got cut off (e.g. dozens of events at once): ask for a short one
   const again=[...merged,{role:'user',content:'Your last answer was cut off or was not valid JSON (probably too long). Answer the same message again, SHORT: ONE valid JSON object only, no text outside it, at most 10 actions (use "days" for weekly events on several weekdays). If doing it fully needs more than that, do not try: return "actions":[] and in "reply" ask ONE focused question that offers a simpler option. Inside strings write Hebrew abbreviations with ״, never a raw quote mark.'}];
   t=await aiCall(again,opts);
@@ -2512,36 +2513,63 @@ async function sendInner(){
   const tick=()=>{const el=$('msgs').lastElementChild;if(!el||!bot.pending)return;el.innerHTML=`<span class="typing">${stage} ${Math.round((Date.now()-t0)/1000)} שנ׳</span><br><button class="undo" id="stopBtn">⏹ עצור</button>`};
   liveTick=tick;tick();const iv=setInterval(tick,1000);
   ctl=new AbortController();
-  const messages=[{role:'user',content:instructions()},...hist,{role:'user',content:'ההודעה החדשה:\n'+text}];
-  try{
-    let res;
-    try{
-      res=await sampleFn.json(messages,{cache:false,modelTier:'default',signal:ctl.signal,plainFallback:true});
-      // the assistant may ask to see other dates first (whole calendar access)
-      for(let round=0;round<3&&res&&res.lookup&&!res.reply;round++){
-        const lk=res.lookup;let from=new Date(String(lk.from)+'T00:00'),to=new Date(String(lk.to||lk.from)+'T00:00');
-        if(isNaN(from)||isNaN(to))break;
-        if(to<from)[from,to]=[to,from];
-        const days=Math.min(93,Math.round((to-from)/864e5)+1);
-        const lim=addDays(new Date(),-731),lim2=addDays(new Date(),731);
-        if(from<lim)from=lim;if(from>lim2)break;
-        stage=`📅 בודק ביומן ${from.getDate()}.${from.getMonth()+1}.${from.getFullYear()} – ${addDays(from,days-1).getDate()}.${addDays(from,days-1).getMonth()+1}…`;tick();
-        messages.push({role:'assistant',content:JSON.stringify({lookup:{from:dkey(from),to:dkey(addDays(from,days-1))}})});
-        messages.push({role:'user',content:`SCHEDULE ${dkey(from)} to ${dkey(addDays(from,days-1))} (days not listed are free):\n${rangeText(from,days)}\n\nNow answer the user's message (JSON with reply/actions), or another lookup if truly needed.`});
-        res=await sampleFn.json(messages,{cache:false,modelTier:'default',signal:ctl.signal,plainFallback:true});
-      }
-    }finally{clearInterval(iv)}
+  // one round with the assistant: the message (or a part of it), with up to 3 calendar lookups
+  const ask=async(msg,opts)=>{
+    const messages=[{role:'user',content:instructions()},...hist,{role:'user',content:msg}];
+    let res=await sampleFn.json(messages,{cache:false,modelTier:'default',signal:ctl.signal,...opts});
+    for(let round=0;round<3&&res&&res.lookup&&!res.reply;round++){
+      const lk=res.lookup;let from=new Date(String(lk.from)+'T00:00'),to=new Date(String(lk.to||lk.from)+'T00:00');
+      if(isNaN(from)||isNaN(to))break;
+      if(to<from)[from,to]=[to,from];
+      const days=Math.min(93,Math.round((to-from)/864e5)+1);
+      const lim=addDays(new Date(),-731),lim2=addDays(new Date(),731);
+      if(from<lim)from=lim;if(from>lim2)break;
+      stage=`📅 בודק ביומן ${from.getDate()}.${from.getMonth()+1}.${from.getFullYear()} – ${addDays(from,days-1).getDate()}.${addDays(from,days-1).getMonth()+1}…`;tick();
+      messages.push({role:'assistant',content:JSON.stringify({lookup:{from:dkey(from),to:dkey(addDays(from,days-1))}})});
+      messages.push({role:'user',content:`SCHEDULE ${dkey(from)} to ${dkey(addDays(from,days-1))} (days not listed are free):\n${rangeText(from,days)}\n\nNow answer the user's message (JSON with reply/actions), or another lookup if truly needed.`});
+      res=await sampleFn.json(messages,{cache:false,modelTier:'default',signal:ctl.signal,...opts});
+    }
+    return res;
+  };
+  const errs=[];
+  const apply=res=>{
     const acts=Array.isArray(res&&res.actions)?res.actions:[];
-    const errs=[];
     for(const a of acts){
       const fn=TOOLMAP[OPS[a&&a.op]];
       if(!fn){errs.push('פעולה לא מוכרת');continue}
       try{fn(a)}catch(e){errs.push(e.message)}
     }
     fixConflicts();
-    if(res&&typeof res.memory==='string'&&res.memory.trim()){state.profile=res.memory.trim().slice(0,2000);actLog.push('🧠 למדתי עליך משהו חדש')}
+    if(res&&typeof res.memory==='string'&&res.memory.trim()){state.profile=res.memory.trim().slice(0,2000);if(!actLog.includes('🧠 למדתי עליך משהו חדש'))actLog.push('🧠 למדתי עליך משהו חדש')}
     if(res&&typeof res.tip==='string'&&res.tip.trim())bot.tip=res.tip.trim();
-    bot.content=String((res&&res.reply)||(actLog.length?'סידרתי 👍':`לא הבנתי בדיוק מה להכניס. ${g('תוכל','תוכלי')} לכתוב איזה יום ובאיזו שעה?`));
+  };
+  // a long message (a whole week, line by line): if one answer can't hold it all, do it in parts
+  const lines=text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const canSplit=lines.length>=2;
+  try{
+    let res,parts=null;
+    try{
+      try{res=await ask('ההודעה החדשה:\n'+text,canSplit?{noRetry:true}:{plainFallback:true})}
+      catch(err){
+        if(!(err&&err.code==='invalid_json'&&canSplit))throw err;
+        const per=lines.length<=4?1:2,chunks=[];
+        for(let i=0;i<lines.length;i+=per)chunks.push(lines.slice(i,i+per));
+        parts={ok:0,replies:[],missed:[]};
+        for(let i=0;i<chunks.length;i++){
+          stage=`ההודעה ארוכה, אז אני מסדר אותה בחלקים: ${i+1} מתוך ${chunks.length}…`;tick();
+          const note=`ההודעה המלאה של המשתמש (רק להקשר, אל תטפל בכולה עכשיו):\n${text}\n\nזה חלק ${i+1} מתוך ${chunks.length}. ${i?'החלקים הקודמים כבר נכנסו ליומן (הם מופיעים בלו״ז למעלה), אל תכניס אותם שוב. ':''}טפל עכשיו רק בשורות האלה:\n${chunks[i].join('\n')}\n\nענה קצר: "reply" של שורה אחת, בלי "tip"${i<chunks.length-1?' ובלי "memory"':''}.`;
+          try{const r=await ask(note,{});apply(r);parts.ok++;if(r&&r.reply)parts.replies.push(String(r.reply))}
+          catch(e){if(e&&(e.code==='cancelled'||e.code==='not_signed_in'||e.code==='rate_limited'))throw e;parts.missed.push(chunks[i].join(' / '))}
+        }
+        if(!parts.ok)throw {code:'invalid_json'};
+      }
+    }finally{clearInterval(iv)}
+    if(parts){
+      bot.content=(parts.replies.join('\n')||'סידרתי 👍')+(parts.missed.length?`\n\nאת זה לא הצלחתי להכניס, ${g('תכתוב','תכתבי')} לי שוב רק אותו:\n${parts.missed.map(x=>'• '+x).join('\n')}`:'');
+    }else{
+      apply(res);
+      bot.content=String((res&&res.reply)||(actLog.length?'סידרתי 👍':`לא הבנתי בדיוק מה להכניס. ${g('תוכל','תוכלי')} לכתוב איזה יום ובאיזו שעה?`));
+    }
     if(errs.length&&!actLog.length){bot.content+=`\n(השינויים לא נכנסו ליומן. ${g('נסה','נסי')} לכתוב שוב עם יום ושעה.)`}
   }catch(err){
     const c=err&&err.code;
