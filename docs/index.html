@@ -607,10 +607,10 @@ h1 .hi .hie{font-size:14px;line-height:1}
 }
 
 /* ---------- time-of-day background (morning / noon / evening / night) ---------- */
-body.tod-morning{--todbg:linear-gradient(180deg,#FFE1C7 0%,#FFF3E6 42%,#FFFBF6 100%);background:#FFF3E6}
-body.tod-noon{--todbg:linear-gradient(180deg,#D9E8FF 0%,#EFF5FF 42%,#FAFCFF 100%);background:#EFF5FF}
-body.tod-evening{--todbg:linear-gradient(180deg,#5B2A86 0%,#2E1B4F 40%,#17122A 100%);background:#2E1B4F}
-body.tod-night{--todbg:linear-gradient(180deg,#0B1230 0%,#0D0D1C 45%,#09090F 100%);background:#0D0D1C}
+body.tod-morning{--todbg:radial-gradient(70% 55% at 90% 0%,rgba(255,170,110,.75) 0%,transparent 70%),radial-gradient(60% 50% at 0% 100%,rgba(255,150,170,.45) 0%,transparent 70%),linear-gradient(180deg,#FFD3B0 0%,#FFE6D2 50%,#FFDCCB 100%);background:#FFE6D2}
+body.tod-noon{--todbg:radial-gradient(60% 50% at 90% 0%,rgba(255,226,140,.7) 0%,transparent 70%),radial-gradient(70% 60% at 0% 100%,rgba(120,170,255,.45) 0%,transparent 70%),linear-gradient(180deg,#BBD6FF 0%,#D7E7FF 50%,#C9DCFF 100%);background:#D7E7FF}
+body.tod-evening{--todbg:radial-gradient(70% 55% at 90% 0%,rgba(236,110,160,.55) 0%,transparent 70%),radial-gradient(60% 50% at 0% 100%,rgba(139,92,246,.45) 0%,transparent 70%),linear-gradient(180deg,#5B2A86 0%,#36205E 45%,#1E1538 100%);background:#36205E}
+body.tod-night{--todbg:radial-gradient(70% 55% at 90% 0%,rgba(70,100,220,.45) 0%,transparent 70%),radial-gradient(60% 50% at 0% 100%,rgba(139,92,246,.3) 0%,transparent 70%),linear-gradient(180deg,#0E1A44 0%,#0F1030 50%,#0A0A1A 100%);background:#0F1030}
 body.tod::before{display:block;position:fixed;inset:0;top:0;right:0;bottom:0;left:0;width:auto;height:auto;border-radius:0;filter:none;opacity:1;animation:none;z-index:-1;background:var(--todbg)}
 body.tod::after{display:none}
 body.tod-light h1,body.tod-light h1 .hi{color:#15131F}
