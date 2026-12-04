@@ -1,4 +1,4 @@
-// הלו״ז שלי · service worker: shows reminder notifications (Web Push). It does not cache anything.
+// העוזר שלי · service worker: shows reminder notifications (Web Push). It does not cache anything.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
@@ -16,7 +16,7 @@ self.addEventListener('push', e => {
   };
   // "did you finish?" notifications get a ✅ button (Android/computer; on iPhone tapping the notification does the same)
   if (d.doneUrl) opts.actions = [{ action: 'done', title: '✅ בוצע' }, { action: 'open', title: 'פתח' }];
-  e.waitUntil(self.registration.showNotification(d.title || 'הלו״ז שלי', opts));
+  e.waitUntil(self.registration.showNotification(d.title || 'העוזר שלי', opts));
 });
 
 self.addEventListener('notificationclick', e => {
