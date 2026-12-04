@@ -106,7 +106,7 @@ function estFactor(type) {
   return Math.round(xs[Math.floor(xs.length / 2)] * 10) / 10;
 }
 function askActual(e, date) {
-  const [s, en] = span(e); if (en - s < 20 || !isTask(e) || e.type === 'workout') return;
+  const [s, en] = span(e); if (en - s < 20 || !isTask(e)) return;
   const bar = $('estBar');
   bar.innerHTML = `<span>⏱️ כמה זמן <b>${esc(e.title)}</b> לקח בפועל?</span>
     <div><button data-r="0.75">פחות</button><button data-r="1">כמו שתכננתי</button><button data-r="1.5">פי 1.5</button><button data-r="2">פי 2+</button><button data-r="x" aria-label="סגור">✕</button></div>`;
@@ -250,7 +250,7 @@ function openProgress() {
   const mStats = (y, m) => { let wo = 0, td = 0, pr = 0; const n = new Date(y, m + 1, 0).getDate(), lim = new Date(); for (let d = 1; d <= n; d++) { const dt = new Date(y, m, d); if (dt > lim) break; itemsOn(dt).forEach(e => { if (e.type === 'workout' && e.done) wo++; if (isTask(e) && e.done) td++; if (isProtected(e) && endAbs(dt, e) <= Date.now()) pr++; }); } return { wo, td, pr }; };
   const nm = new Date(), tm = mStats(nm.getFullYear(), nm.getMonth()), lm = mStats(nm.getFullYear(), nm.getMonth() - 1);
   const cmp = (a, b) => b ? `<small class="${a >= b ? 'up' : 'down'}">${a >= b ? '▲' : '▼'} לעומת ${b}</small>` : '';
-  const facts = TASK_TYPES.filter(t => t !== 'workout').map(t => [t, estFactor(t)]).filter(x => x[1]);
+  const facts = TASK_TYPES.map(t => [t, estFactor(t)]).filter(x => x[1]);
   let streak = 0; for (let i = 0; i < 26; i++) { const w = dkey(addDays(new Date(k + 'T00:00'), -7 * i)); if (state.weekPlans[w]) streak++; else if (i) break; }
   coachSheet('progOverlay', `<h2>📊 ההתקדמות שלי</h2>
     <div class="pbig"><b>${cur ? cur.score : '–'}</b><span>ציון השבוע${avg4 !== null && cur ? ` · ${cur.score >= avg4 ? '▲' : '▼'} לעומת ממוצע ${avg4} בחודש האחרון` : ''}</span></div>
@@ -274,7 +274,7 @@ function coachSignals() {
   const p = state.weekPlans[k];
   if (p) L.push('This week\'s plan (the user\'s ONE important thing per area): ' + AREAS.filter(a => p.goals[a.k]).map(a => `${a.label}: ${p.goals[a.k]}`).join(' | ') + (p.drop ? ` | letting go of: ${p.drop}` : ''));
   else L.push('The user has not planned this week yet.');
-  const f = TASK_TYPES.filter(t => t !== 'workout').map(t => [t, estFactor(t)]).filter(x => x[1]);
+  const f = TASK_TYPES.map(t => [t, estFactor(t)]).filter(x => x[1]);
   if (f.length) L.push('Real duration vs planned (planning factor): ' + f.map(([t, x]) => `${t} tasks take ${x}x the planned time`).join(', ') + '. Plan longer blocks accordingly.');
   const moved = []; Object.values(state.weeks).forEach(w => (w.events || []).forEach(e => { if ((e.moved || 0) >= 2 && !e.done) moved.push(`"${e.title}" postponed ${e.moved}x`); }));
   if (moved.length) L.push('Tasks that keep getting postponed: ' + moved.slice(0, 5).join(', ') + '.');
