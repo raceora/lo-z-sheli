@@ -2557,7 +2557,7 @@ async function sendInner(){
         parts={ok:0,replies:[],missed:[]};
         for(let i=0;i<chunks.length;i++){
           stage=`ההודעה ארוכה, אז אני מסדר אותה בחלקים: ${i+1} מתוך ${chunks.length}…`;tick();
-          const note=`ההודעה המלאה של המשתמש (רק להקשר, אל תטפל בכולה עכשיו):\n${text}\n\nזה חלק ${i+1} מתוך ${chunks.length}. ${i?'החלקים הקודמים כבר נכנסו ליומן (הם מופיעים בלו״ז למעלה), אל תכניס אותם שוב. ':''}טפל עכשיו רק בשורות האלה:\n${chunks[i].join('\n')}\n\nענה קצר: "reply" של שורה אחת, בלי "tip"${i<chunks.length-1?' ובלי "memory"':''}.`;
+          const note=`ההודעה המלאה של המשתמש (רק להקשר, אל תטפל בכולה עכשיו):\n${text}\n\nזה חלק ${i+1} מתוך ${chunks.length}. ${i?'החלקים הקודמים כבר נכנסו ליומן (הם מופיעים בלו״ז למעלה), אל תכניס אותם שוב. ':''}טפל עכשיו רק בשורות האלה:\n${chunks[i].join('\n')}\n\nענה קצר: "reply" של שורה אחת, בלי פנייה בשם ובלי ברכה (זה ממשיך תשובה אחת), בלי "tip"${i<chunks.length-1?' ובלי "memory"':''}.`;
           try{const r=await ask(note,{});apply(r);parts.ok++;if(r&&r.reply)parts.replies.push(String(r.reply))}
           catch(e){if(e&&(e.code==='cancelled'||e.code==='not_signed_in'||e.code==='rate_limited'))throw e;parts.missed.push(chunks[i].join(' / '))}
         }
