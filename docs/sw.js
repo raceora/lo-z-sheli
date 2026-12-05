@@ -1,3 +1,5 @@
+/* Copyright (c) 2026 RACEORA. All rights reserved. Proprietary and confidential: no license is granted to copy, modify, distribute or create derivative works from this code, in whole or in part, without written permission.
+   © 2026 RACEORA. כל הזכויות שמורות. אין להעתיק, לשכפל, לשנות, להפיץ או לעשות שימוש בקוד זה או בחלק ממנו ללא אישור בכתב. */
 // העוזר שלי · service worker: shows reminder notifications (Web Push). It does not cache anything.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
