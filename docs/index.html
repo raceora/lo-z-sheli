@@ -668,6 +668,31 @@ body.tod-dark .sync,body.tod-dark h1 .hi,body.tod-dark .kbd{color:#C9BDE6}
   .dt-sum b{font-weight:600;font-variant-numeric:tabular-nums}
   .dt-sum i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-inline-end:8px}
 }
+/* ---------- import from another calendar (import.js) ---------- */
+.imp-card{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:rgba(var(--tw),.03)}
+.imp-card>b{display:block;font-size:15px;margin-bottom:10px}
+.imp-row{display:flex;gap:8px}
+.imp-row input{flex:1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(var(--tw),.05);color:var(--ink);font-size:16px}
+.imp-row .btn{flex:none;padding:12px 16px}
+.imp-how{margin-top:12px}
+.imp-how ol{margin:10px 0 0;padding-inline-start:20px;font-size:13.5px;line-height:1.7;color:var(--ink)}
+.imp-warn{font-size:12.5px;color:#F59E0B;margin-top:6px}
+.imp-err{margin-top:4px;padding:12px;border-radius:12px;border:1px solid var(--danger);color:var(--danger);font-size:14px}
+.imp-load{padding:30px 6px;text-align:center;font-size:15px;color:var(--muted)}
+.imp-tools{display:flex;gap:8px;margin-bottom:10px}
+.imp-tools .pill{padding:7px 12px;font-size:13px;box-shadow:none!important}
+.imp-list{display:grid;gap:6px;max-height:52vh;overflow:auto;margin-bottom:6px}
+.imp-it{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(var(--tw),.04);cursor:pointer}
+.imp-it.off{opacity:.5}
+.imp-it input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.imp-type{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px;background:rgba(var(--tw),.06);background:color-mix(in srgb,var(--c) 22%,transparent);border:1px solid var(--c)}
+.imp-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.imp-tx b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imp-tx small{font-size:12px;color:var(--muted)}
+.imp-tx em{font-style:normal;color:#F59E0B}
+.imp-done{text-align:center;padding:10px 4px 6px}
+.imp-big{font-size:44px;margin-bottom:6px}
+.btn:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -713,6 +738,7 @@ body.tod-dark .sync,body.tod-dark h1 .hi,body.tod-dark .kbd{color:#C9BDE6}
     <button class="pill primary" data-coach="plan">📅 תכנון שבועי</button>
     <button class="pill" id="autoW">💪 שבץ לי אימונים</button>
     <button class="pill" id="copyW">📋 העתק משמרות משבוע שעבר</button>
+    <button class="pill" id="impBtn">📥 העברה מיומן אחר</button>
     <button class="pill" id="todayBtn">📍 השבוע</button>
   </div>
 
@@ -801,6 +827,9 @@ body.tod-dark .sync,body.tod-dark h1 .hi,body.tod-dark .kbd{color:#C9BDE6}
       <div class="field" style="margin:8px 0 0"><input id="sAsstName" placeholder="שם לעוזר (לא חובה)" maxlength="20"></div>
       <div class="hint" style="margin-top:8px"><button class="pill" id="redoOb" style="padding:6px 12px;font-size:12.5px">🔄 לעבור שוב על שאלות ההיכרות</button></div>
     </div>
+    <div class="field" style="margin-top:6px"><label>📥 העברה מיומן אחר</label>
+      <button class="btn" id="impSetBtn" type="button" style="width:100%">להעתיק אירועים מאייפון, גוגל או אאוטלוק</button>
+    </div>
     <div class="field" style="margin-top:6px"><label>🧠 מה העוזר יודע עליי</label>
       <textarea id="sProfile" rows="5" placeholder="העוזר ימלא את זה לבד תוך כדי שיחה. אפשר גם לכתוב כאן בעצמך."></textarea>
       <div class="hint" style="margin-top:6px">העוזר לומד מהשיחות ומההרגלים שלך ומשתמש בזה כדי לשבץ ולתת טיפים. אפשר לערוך או למחוק.</div>
@@ -837,6 +866,7 @@ body.tod-dark .sync,body.tod-dark h1 .hi,body.tod-dark .kbd{color:#C9BDE6}
     </div>
   </div>
 </div>
+<div class="overlay" id="impOverlay"><div class="sheet"><h2>📥 העברה מיומן אחר</h2><div id="impBody"></div></div></div>
 <div class="overlay" id="holOverlay">
   <div class="sheet" style="max-width:420px">
     <h2 id="holTitle"></h2>
@@ -1483,6 +1513,8 @@ $('actOverlay').addEventListener('click',e=>{if(e.target.id==='actOverlay')close
 $('amAdd').onclick=()=>{closeAct();openEv(null)};
 $('amWork').onclick=()=>{closeAct();$('autoW').click()};
 $('amCopy').onclick=()=>{closeAct();$('copyW').click()};
+$('impBtn').onclick=()=>{if(typeof openImport==='function')openImport()};
+$('impSetBtn').onclick=()=>{closeSet();if(typeof openImport==='function')openImport()};
 
 $('saveEv').onclick=()=>{
   const s=$('fStart').value,en=$('fEnd').value;
@@ -2332,6 +2364,7 @@ SCOPE (strict):
 - If they ask about anything else (general knowledge, news, coding, homework, writing texts, recipes, medical/legal/financial advice, etc.), do not answer it. Reply briefly and kindly that you're their planning assistant and can only help with their schedule and time, and suggest something relevant you can do instead. actions must be [] in that case.
 - Use their memory and habits: schedule demanding tasks at the times they actually get things done, keep their routines, respect their fixed commitments.
 - If the memory is empty or thin, after handling the request ask ONE short friendly question to learn about them (work and hours, fixed weekly commitments, goals, when they focus best, what usually derails them). Never interrogate.
+- If they want to copy events from another calendar (iPhone, Google, Outlook), tell them to tap "📥 העברה מיומן אחר" in the buttons above the days (also in ⚙️ settings): they paste the calendar link or pick a .ics file and approve the list.
 
 LEARNING (memory):
 - When you learn something lasting about them (job, hours, routines, goals, preferences, energy peaks, recurring problems, gender/how to address them), return "memory": the FULL updated memory, concise Hebrew bullet lines starting with "- ", max 15 lines. Keep old facts unless contradicted. Do not store one-off tasks. Omit "memory" when nothing new.
@@ -2876,5 +2909,6 @@ if(view==='y')setTimeout(scrollToCurMonth,300);
 setTimeout(maybeOnboard,400);
 </script>
 <script src="coach.js?v=1.10.4"></script>
+<script src="import.js?v=1.11.0"></script>
 </body>
 </html>
