@@ -1047,7 +1047,8 @@ function holidaysForHebYear(y){
   add('hoshana-raba','הושענא רבה','🌿',hDate(y,7,21));
   add('simchat-torah','שמחת תורה','📜',hDate(y,7,22));
   // Kislev–Tevet
-  const ch=hDate(y,9,25);for(let i=0;i<8;i++)add('chanuka',`חנוכה · נר ${i+1}`,'🕎',plus(ch,i));
+  // candles are lit in the evening: candle 1 on the eve of 25 Kislev, the 8th day has no new candle
+  const ch=hDate(y,9,25);for(let i=0;i<8;i++)add('chanuka',`חנוכה · נר ${i+1}`,'🕎',plus(ch,i-1));add('chanuka','חנוכה · יום אחרון','🕎',plus(ch,7));
   add('asara-btevet','עשרה בטבת','🕯️',hDate(y,10,10),'memorial');
   // Shvat
   add('tu-bishvat','ט״ו בשבט','🌳',hDate(y,11,15));
