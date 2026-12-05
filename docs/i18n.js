@@ -1,3 +1,5 @@
+/* Copyright (c) 2026 RACEORA. All rights reserved. Proprietary and confidential: no license is granted to copy, modify, distribute or create derivative works from this code, in whole or in part, without written permission.
+   © 2026 RACEORA. כל הזכויות שמורות. אין להעתיק, לשכפל, לשנות, להפיץ או לעשות שימוש בקוד זה או בחלק ממנו ללא אישור בכתב. */
 /* Language: Hebrew (default) or English.
    Picked on the first open (bilingual screen below), changeable in Settings (saves, then reloads).
    The app's own code keeps its Hebrew text and wraps it in tr('...'); in English tr() looks it up in EN below.
@@ -10,6 +12,7 @@
   window.LANG=LANG;
   var root=document.documentElement;root.lang=LANG;root.dir=LANG==='en'?'ltr':'rtl';
   var EN={
+"כל הזכויות שמורות":"All rights reserved",
 "יותר מדי ניסיונות עם שם המשתמש הזה. אפשר לנסות שוב בעוד 15 דקות, או להתחבר עם האימייל.":"Too many attempts with this username. Try again in 15 minutes, or sign in with your email.",
 "העוזר שלי":"My Assistant",
 "היום שלך, מסודר.":"Your day, sorted.",
