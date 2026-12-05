@@ -1,3 +1,4 @@
+if(!window.tr){window.tr=function(s){return s};window.TL=function(h){return h}}  /* works even with a page that has no i18n.js */
 /* העוזר שלי · import from another calendar (.ics file or calendar link)
    Loaded after the main script and uses its globals (state, W, uid, dkey, weekStart, save, render, sb, aiJson, ...). */
 (function(){
@@ -105,7 +106,7 @@ const guessType=t=>{for(const [k,re] of KW)if(re.test(t))return k;return 'other'
 /* ---------- build the list to show ---------- */
 function build(text){
   const vevs=parseIcs(text);
-  if(!vevs.length&&!/BEGIN:VCALENDAR/i.test(text))throw {msg:'זה לא נראה כמו יומן. צריך קובץ ‎.ics‎ או קישור ליומן.'};
+  if(!vevs.length&&!/BEGIN:VCALENDAR/i.test(text))throw {msg:tr('זה לא נראה כמו יומן. צריך קובץ ‎.ics‎ או קישור ליומן.')};
   const today=new Date();today.setHours(0,0,0,0);
   const winEnd=addDays(today,WEEKS*7);
   // instances that were moved or cancelled one time (RECURRENCE-ID) hide the original date
@@ -122,7 +123,7 @@ function build(text){
     if(enMs===null||enMs<st.d.getTime())enMs=st.d.getTime()+(st.allDay?864e5:0);
     const lenMin=Math.round((enMs-st.d.getTime())/6e4);
     const allDay=st.allDay||lenMin>=24*60;
-    const title=unesc(v.SUMMARY&&v.SUMMARY.value).replace(/\s+/g,' ').slice(0,80)||'אירוע';
+    const title=unesc(v.SUMMARY&&v.SUMMARY.value).replace(/\s+/g,' ').slice(0,80)||tr('אירוע');
     const location=unesc(v.LOCATION&&v.LOCATION.value).slice(0,200);
     const notes=unesc(v.DESCRIPTION&&v.DESCRIPTION.value).replace(/\n{3,}/g,'\n\n').slice(0,300);
     const start=allDay?'08:00':toTime(st.d.getHours()*60+st.d.getMinutes());
@@ -178,17 +179,17 @@ function normUrl(u){
 }
 async function fetchLink(url){
   try{const r=await fetch(url,{cache:'no-store'});if(r.ok){const t=await r.text();if(/BEGIN:VCALENDAR/i.test(t))return t}}catch(e){}
-  if(!sb)throw {msg:'צריך להיות מחובר כדי להעתיק מקישור.'};
+  if(!sb)throw {msg:tr('צריך להיות מחובר כדי להעתיק מקישור.')};
   const {data,error}=await sb.functions.invoke('assistant',{body:{kind:'ical',url}});
   if(error){
     let d='';try{d=(await error.context.json()).error||''}catch(e){}
     const st=error.context&&error.context.status;
-    throw {msg:st===404||/not found/i.test(d)?'הקישור לא נמצא. אולי היומן כבר לא ציבורי? כדאי לבדוק ולהעתיק שוב.':
-      /host/i.test(d)?'אפשר להעתיק רק מקישורים של אייפון (iCloud), גוגל, אאוטלוק, יאהו או פרוטון.':
-      /calendar/i.test(d)?'בקישור הזה אין יומן. צריך את הקישור שמתחיל ב-webcal או את "הכתובת בפורמט iCal".':
-      'לא הצלחתי לקרוא את הקישור. כדאי לבדוק שהוא מועתק במלואו ולנסות שוב.'};
+    throw {msg:st===404||/not found/i.test(d)?tr('הקישור לא נמצא. אולי היומן כבר לא ציבורי? כדאי לבדוק ולהעתיק שוב.'):
+      /host/i.test(d)?tr('אפשר להעתיק רק מקישורים של אייפון (iCloud), גוגל, אאוטלוק, יאהו או פרוטון.'):
+      /calendar/i.test(d)?tr('בקישור הזה אין יומן. צריך את הקישור שמתחיל ב-webcal או את "הכתובת בפורמט iCal".'):
+      tr('לא הצלחתי לקרוא את הקישור. כדאי לבדוק שהוא מועתק במלואו ולנסות שוב.')};
   }
-  if(!data||!data.ics)throw {msg:'לא הצלחתי לקרוא את היומן מהקישור.'};
+  if(!data||!data.ics)throw {msg:tr('לא הצלחתי לקרוא את היומן מהקישור.')};
   return data.ics;
 }
 
@@ -213,19 +214,19 @@ Answer with ONE JSON object only, mapping index to type, like {"0":"shift","1":"
 
 /* ---------- UI ---------- */
 const HOWTO={
-  iphone:`<ol><li>פותחים את אפליקציית <b>לוח שנה</b> ← לוחצים <b>לוחות שנה</b> למטה.</li><li>לוחצים על ⓘ ליד היומן.</li><li>מדליקים <b>לוח שנה ציבורי</b> ← <b>שתף קישור</b> ← <b>העתק</b>.</li><li>חוזרים לכאן ומדביקים.</li></ol><div class="imp-warn">אחרי ההעתקה כדאי לכבות שוב את "לוח שנה ציבורי".</div>`,
-  google:`<ol><li>פותחים את <b>calendar.google.com</b> בדפדפן (באייפון: ⋯ ← <b>אתר למחשב</b>).</li><li>⚙️ <b>הגדרות</b> ← בצד, בוחרים את היומן שלך.</li><li>יורדים ל<b>כתובת סודית בפורמט iCal</b> ← מעתיקים.</li><li>חוזרים לכאן ומדביקים.</li></ol>`,
-  outlook:`<ol><li>נכנסים ל-<b>outlook.com</b> ← ⚙️ הגדרות ← <b>לוח שנה</b>.</li><li><b>לוחות שנה משותפים</b> ← <b>פרסם לוח שנה</b>.</li><li>מעתיקים את קישור ה-<b>ICS</b> ומדביקים כאן.</li></ol>`
+  iphone:`<ol><li>${tr(`פותחים את אפליקציית`)} <b>${tr(`לוח שנה`)}</b> ${tr(`← לוחצים`)} <b>${tr(`לוחות שנה`)}</b> ${tr(`למטה.`)}</li><li>${tr(`לוחצים על ⓘ ליד היומן.`)}</li><li>${tr(`מדליקים`)} <b>${tr(`לוח שנה ציבורי`)}</b> ${TL('←','→')} <b>${tr(`שתף קישור`)}</b> ${TL('←','→')} <b>${tr(`העתק`)}</b>.</li><li>${tr(`חוזרים לכאן ומדביקים.`)}</li></ol><div class="imp-warn">${tr(`אחרי ההעתקה כדאי לכבות שוב את "לוח שנה ציבורי".`)}</div>`,
+  google:`<ol><li>${tr(`פותחים את`)} <b>calendar.google.com</b> ${tr(`בדפדפן (באייפון: ⋯ ←`)} <b>${tr(`אתר למחשב`)}</b>).</li><li>⚙️ <b>${tr(`הגדרות`)}</b> ${tr(`← בצד, בוחרים את היומן שלך.`)}</li><li>${tr(`יורדים ל`)}<b>${tr(`כתובת סודית בפורמט iCal`)}</b> ${tr(`← מעתיקים.`)}</li><li>${tr(`חוזרים לכאן ומדביקים.`)}</li></ol>`,
+  outlook:`<ol><li>${tr(`נכנסים ל-`)}<b>outlook.com</b> ${tr(`← ⚙️ הגדרות ←`)} <b>${tr(`לוח שנה`)}</b>.</li><li><b>${tr(`לוחות שנה משותפים`)}</b> ${TL('←','→')} <b>${tr(`פרסם לוח שנה`)}</b>.</li><li>${tr(`מעתיקים את קישור ה-`)}<b>ICS</b> ${tr(`ומדביקים כאן.`)}</li></ol>`
 };
 function startView(){
-  return `<div class="hint">העוזר יעתיק לכאן את האירועים מהיומן הקודם שלך, ימיין אותם לפי סוג, ויראה לך הכול לפני שמשהו נכנס.</div>
-  <div class="imp-card"><b>🔗 הדבקת קישור ליומן</b>
-    <div class="imp-row"><input id="impUrl" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="webcal://… או https://…"><button class="btn main" id="impGo">המשך</button></div>
-    <div class="imp-how"><div class="chips" id="impTabs"><button class="chip on" data-how="iphone" style="--c:var(--accent)">אייפון</button><button class="chip" data-how="google" style="--c:var(--accent)">גוגל</button><button class="chip" data-how="outlook" style="--c:var(--accent)">אאוטלוק</button></div><div id="impHow">${HOWTO.iphone}</div></div>
+  return `<div class="hint">${tr(`העוזר יעתיק לכאן את האירועים מהיומן הקודם שלך, ימיין אותם לפי סוג, ויראה לך הכול לפני שמשהו נכנס.`)}</div>
+  <div class="imp-card"><b>${tr(`🔗 הדבקת קישור ליומן`)}</b>
+    <div class="imp-row"><input id="impUrl" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${tr(`webcal://… או https://…`)}"><button class="btn main" id="impGo">${tr(`המשך`)}</button></div>
+    <div class="imp-how"><div class="chips" id="impTabs"><button class="chip on" data-how="iphone" style="--c:var(--accent)">${tr(`אייפון`)}</button><button class="chip" data-how="google" style="--c:var(--accent)">${tr(`גוגל`)}</button><button class="chip" data-how="outlook" style="--c:var(--accent)">${tr(`אאוטלוק`)}</button></div><div id="impHow">${HOWTO.iphone}</div></div>
   </div>
-  <div class="imp-card"><b>📄 או: קובץ יומן (‎.ics‎)</b>
-    <div class="hint" style="margin:4px 0 8px">אם יש לך קובץ שהורדת מיומן אחר (למשל מגוגל במחשב).</div>
-    <label class="btn" style="display:block;text-align:center;cursor:pointer">בחירת קובץ<input type="file" id="impFile" accept=".ics,text/calendar" hidden></label>
+  <div class="imp-card"><b>${tr(`📄 או: קובץ יומן (‎.ics‎)`)}</b>
+    <div class="hint" style="margin:4px 0 8px">${tr(`אם יש לך קובץ שהורדת מיומן אחר (למשל מגוגל במחשב).`)}</div>
+    <label class="btn" style="display:block;text-align:center;cursor:pointer">${tr(`בחירת קובץ`)}<input type="file" id="impFile" accept=".ics,text/calendar" hidden></label>
   </div>`;
 }
 function setBody(h){$i('impBody').innerHTML=h}
@@ -234,26 +235,26 @@ function err(msg){setBody(startView()+`<div class="imp-err">${esc(msg)}</div>`);
 function fmtDate(d){return `${DAYS[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}`}
 function rowHtml(it){
   const T=TYPES[it.type];
-  const when=it.weekly?`🔁 כל שבוע · ${it.days.map(x=>DAYS[x]).join(', ')}`:fmtDate(it.date);
-  const time=it.allDay?'כל היום (ייכנס כתזכורת)':trange(it.start,it.end);
+  const when=it.weekly?`${tr(`🔁 כל שבוע ·`)} ${it.days.map(x=>DAYS[x]).join(', ')}`:fmtDate(it.date);
+  const time=it.allDay?tr('כל היום (ייכנס כתזכורת)'):trange(it.start,it.end);
   return `<label class="imp-it ${it.on?'':'off'}" data-id="${it.id}"><input type="checkbox" ${it.on?'checked':''} data-chk="${it.id}">
-    <button type="button" class="imp-type" data-type="${it.id}" style="--c:${T.c}" title="שינוי סוג">${T.emoji}</button>
-    <span class="imp-tx"><b>${esc(it.title)}</b><small>${when} · ${time}${it.dup?' · <em>כבר ביומן</em>':''}</small></span></label>`;
+    <button type="button" class="imp-type" data-type="${it.id}" style="--c:${T.c}" title="${tr(`שינוי סוג`)}">${T.emoji}</button>
+    <span class="imp-tx"><b>${esc(it.title)}</b><small>${when} · ${time}${it.dup?tr(' · <em>כבר ביומן</em>'):''}</small></span></label>`;
 }
 function previewView(){
   const L=IMP.list,on=L.filter(x=>x.on).length,wk=L.filter(x=>x.weekly).length;
-  if(!L.length)return `<div class="imp-load">לא מצאתי ביומן הזה אירועים מהיום והלאה.</div><div class="btns"><button class="btn" id="impBack">חזרה</button></div>`;
-  return `<div class="hint">מצאתי <b>${L.length}</b> אירועים מהיום ועד חצי שנה קדימה${wk?`, מתוכם ${wk} קבועים כל שבוע`:''}. העוזר מיין אותם לפי סוג. לחיצה על האימוג׳י משנה את הסוג.</div>
-  <div class="imp-tools"><button class="pill" id="impAll">סמן הכול</button><button class="pill" id="impNone">נקה הכול</button></div>
+  if(!L.length)return `<div class="imp-load">${tr(`לא מצאתי ביומן הזה אירועים מהיום והלאה.`)}</div><div class="btns"><button class="btn" id="impBack">${tr(`חזרה`)}</button></div>`;
+  return `<div class="hint">${tr(`מצאתי`)} <b>${L.length}</b> ${tr(`אירועים מהיום ועד חצי שנה קדימה`)}${wk?`${tr(`, מתוכם`)} ${wk} ${tr(`קבועים כל שבוע`)}`:''}${tr(`. העוזר מיין אותם לפי סוג. לחיצה על האימוג׳י משנה את הסוג.`)}</div>
+  <div class="imp-tools"><button class="pill" id="impAll">${tr(`סמן הכול`)}</button><button class="pill" id="impNone">${tr(`נקה הכול`)}</button></div>
   <div class="imp-list" id="impList">${L.map(rowHtml).join('')}</div>
-  <div class="btns imp-foot"><button class="btn main" id="impDo" ${on?'':'disabled'}>הכנס ${on} ליומן</button><button class="btn" id="impBack">חזרה</button></div>`;
+  <div class="btns imp-foot"><button class="btn main" id="impDo" ${on?'':'disabled'}>${tr(`הכנס`)} ${on} ${tr(`ליומן`)}</button><button class="btn" id="impBack">${tr(`חזרה`)}</button></div>`;
 }
-function refreshCount(){const on=IMP.list.filter(x=>x.on).length;const b=$i('impDo');if(b){b.textContent=`הכנס ${on} ליומן`;b.disabled=!on}}
+function refreshCount(){const on=IMP.list.filter(x=>x.on).length;const b=$i('impDo');if(b){b.textContent=`${tr(`הכנס`)} ${on} ${tr(`ליומן`)}`;b.disabled=!on}}
 function showPreview(){setBody(previewView());wirePreview()}
 function wireStart(){
   const go=async()=>{
     const url=normUrl($i('impUrl').value);
-    if(!url){$i('impUrl').focus();toast('צריך להדביק קישור ליומן');return}
+    if(!url){$i('impUrl').focus();toast(tr('צריך להדביק קישור ליומן'));return}
     IMP.src=url;await run(()=>fetchLink(url));
   };
   $i('impGo').onclick=go;
@@ -261,19 +262,19 @@ function wireStart(){
   $i('impTabs').onclick=e=>{const b=e.target.closest('[data-how]');if(!b)return;document.querySelectorAll('#impTabs .chip').forEach(c=>c.classList.toggle('on',c===b));$i('impHow').innerHTML=HOWTO[b.dataset.how]};
   $i('impFile').onchange=async e=>{
     const f=e.target.files&&e.target.files[0];if(!f)return;
-    if(f.size>8*1024*1024){err('הקובץ גדול מדי.');return}
+    if(f.size>8*1024*1024){err(tr('הקובץ גדול מדי.'));return}
     IMP.src='file';await run(()=>f.text());
   };
 }
 async function run(getText){
   if(IMP.busy)return;IMP.busy=true;
   try{
-    loading('קורא את היומן…');
+    loading(tr('קורא את היומן…'));
     const text=await getText();
-    let list;try{list=build(text)}catch(e){throw e&&e.msg?e:{msg:'לא הצלחתי לקרוא את היומן הזה.'}}
-    if(list.length){loading(`מצאתי ${list.length} אירועים. ${ME().asst==='f'?'העוזרת ממיינת':'העוזר ממיין'} אותם לפי סוג…`);await aiSort(list)}
+    let list;try{list=build(text)}catch(e){throw e&&e.msg?e:{msg:tr('לא הצלחתי לקרוא את היומן הזה.')}}
+    if(list.length){loading(`${tr(`מצאתי`)} ${list.length} ${tr(`אירועים.`)} ${ME().asst==='f'?tr('העוזרת ממיינת'):tr('העוזר ממיין')} ${tr(`אותם לפי סוג…`)}`);await aiSort(list)}
     IMP.list=list;showPreview();
-  }catch(e){err(e&&e.msg?e.msg:'משהו השתבש. אפשר לנסות שוב.');console.warn('import',e)}
+  }catch(e){err(e&&e.msg?e.msg:tr('משהו השתבש. אפשר לנסות שוב.'));console.warn('import',e)}
   finally{IMP.busy=false}
 }
 function wirePreview(){
@@ -313,18 +314,18 @@ function doImport(){
   }
   save();render();
   const ical=/icloud\.com/i.test(IMP.src);
-  setBody(`<div class="imp-done"><div class="imp-big">✅</div><b>הכנסתי ${n} אירועים ליומן.</b>
-    ${ical?'<div class="imp-warn" style="margin-top:12px">אל תשכח לכבות באייפון את "לוח שנה ציבורי" ביומן שהעתקת.</div>':''}
-    <div class="hint" style="margin-top:12px">אם משהו לא נכנס כמו שצריך, אפשר לבקש מהעוזר לתקן, או לבטל הכול.</div></div>
-    <div class="btns"><button class="btn main" id="impClose">מעולה</button><button class="btn" id="impUndo">↩️ בטל את ההעברה</button></div>`);
+  setBody(`<div class="imp-done"><div class="imp-big">✅</div><b>${tr(`הכנסתי`)} ${n} ${tr(`אירועים ליומן.`)}</b>
+    ${ical?tr('<div class="imp-warn" style="margin-top:12px">אל תשכח לכבות באייפון את "לוח שנה ציבורי" ביומן שהעתקת.</div>'):''}
+    <div class="hint" style="margin-top:12px">${tr(`אם משהו לא נכנס כמו שצריך, אפשר לבקש מהעוזר לתקן, או לבטל הכול.`)}</div></div>
+    <div class="btns"><button class="btn main" id="impClose">${tr(`מעולה`)}</button><button class="btn" id="impUndo">${tr(`↩️ בטל את ההעברה`)}</button></div>`);
   $i('impClose').onclick=close;
   $i('impUndo').onclick=()=>{
     if(!IMP.snap)return;const chat=state.chat;state=normalize(JSON.parse(IMP.snap));state.chat=chat;IMP.snap=null;
-    save();render();toast('ההעברה בוטלה, היומן חזר למה שהיה');close();
+    save();render();toast(tr('ההעברה בוטלה, היומן חזר למה שהיה'));close();
   };
 }
 function open(){
-  if(!sb){toast('צריך להתחבר קודם');return}
+  if(!sb){toast(tr('צריך להתחבר קודם'));return}
   IMP.list=[];setBody(startView());wireStart();
   $i('impOverlay').classList.add('open');
 }
