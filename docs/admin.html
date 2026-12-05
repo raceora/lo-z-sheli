@@ -149,7 +149,7 @@ async function load(){
   $('tUsers').innerHTML='<tr><th>שם משתמש</th><th>אימייל</th><th>חבילה</th><th>הצטרף</th><th>פעיל לאחרונה</th><th class="n">בקשות לעוזר</th><th class="n">טוקנים</th><th class="n">ציון</th><th>התראות</th><th></th></tr>'+
     (users||[]).map(u=>`<tr><td>${esc(u.username||'')}</td><td>${esc(u.email||'')}</td><td>${esc((PLANS.find(p=>p.id===u.plan)||{}).name||u.plan)} ${u.comp?'<span class="pill comp">מתנה</span>':''}</td>
       <td>${u.created_at?new Date(u.created_at).toLocaleDateString('he-IL'):''}</td><td>${u.last_active?new Date(u.last_active).toLocaleDateString('he-IL'):'–'}</td>
-      <td class="n">${num(u.ai_30d)}</td><td class="n">${num(u.tokens_30d)}</td><td class="n">${u.last_score??'–'}</td><td>${u.notify?'🔔':''}</td>
+      <td class="n">${num(u.ai_30d)}</td><td class="n">${num(u.tokens_30d)}</td><td class="n">${typeof u.last_score==='number'?u.last_score:'–'}</td><td>${u.notify?'🔔':''}</td>
       <td>${u.comp?`<button class="ghost" data-revoke="${esc(u.email)}">בטל מתנה</button>`:`<button class="ghost" data-give="${esc(u.email)}">🎁 מתנה</button>`}</td></tr>`).join('');
 }
 async function setPlan(who,plan,comp,note){
