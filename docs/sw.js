@@ -10,13 +10,13 @@ self.addEventListener('push', e => {
     tag: d.tag || undefined,
     icon: 'icon-192.png',
     badge: 'icon-192.png',
-    dir: 'rtl',
-    lang: 'he',
+    dir: d.lang === 'en' ? 'ltr' : 'rtl',
+    lang: d.lang === 'en' ? 'en' : 'he',
     data: { url: d.url || './', doneUrl: d.doneUrl || '' }
   };
   // "did you finish?" notifications get a ✅ button (Android/computer; on iPhone tapping the notification does the same)
-  if (d.doneUrl) opts.actions = [{ action: 'done', title: '✅ בוצע' }, { action: 'open', title: 'פתח' }];
-  e.waitUntil(self.registration.showNotification(d.title || 'העוזר שלי', opts));
+  if (d.doneUrl) opts.actions = d.lang === 'en' ? [{ action: 'done', title: '✅ Done' }, { action: 'open', title: 'Open' }] : [{ action: 'done', title: '✅ בוצע' }, { action: 'open', title: 'פתח' }];
+  e.waitUntil(self.registration.showNotification(d.title || (d.lang === 'en' ? 'My Assistant' : 'העוזר שלי'), opts));
 });
 
 self.addEventListener('notificationclick', e => {
