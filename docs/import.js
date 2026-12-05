@@ -1,3 +1,5 @@
+/* Copyright (c) 2026 RACEORA. All rights reserved. Proprietary and confidential: no license is granted to copy, modify, distribute or create derivative works from this code, in whole or in part, without written permission.
+   © 2026 RACEORA. כל הזכויות שמורות. אין להעתיק, לשכפל, לשנות, להפיץ או לעשות שימוש בקוד זה או בחלק ממנו ללא אישור בכתב. */
 if(!window.tr){window.tr=function(s){return s};window.TL=function(h){return h}}  /* works even with a page that has no i18n.js */
 /* העוזר שלי · import from another calendar (.ics file or calendar link)
    Loaded after the main script and uses its globals (state, W, uid, dkey, weekStart, save, render, sb, aiJson, ...). */
