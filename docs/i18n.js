@@ -10,6 +10,7 @@
   window.LANG=LANG;
   var root=document.documentElement;root.lang=LANG;root.dir=LANG==='en'?'ltr':'rtl';
   var EN={
+"יותר מדי ניסיונות עם שם המשתמש הזה. אפשר לנסות שוב בעוד 15 דקות, או להתחבר עם האימייל.":"Too many attempts with this username. Try again in 15 minutes, or sign in with your email.",
 "העוזר שלי":"My Assistant",
 "היום שלך, מסודר.":"Your day, sorted.",
 "שמור במכשיר הזה":"Saved on this device",
