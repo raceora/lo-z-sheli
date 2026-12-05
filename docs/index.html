@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="icon" href="icon-192.png?v=2">
 <script src="config.js"></script>
-<script src="i18n.js?v=1.12.1"></script>
+<script src="i18n.js?v=1.12.2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <title>העוזר שלי</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1932,7 +1932,7 @@ const TABS=m=>`<div class="authtabs"><button type="button" class="${m==='signup'
 const AUTH_VIEWS={
   signup:{sub:tr('צור חשבון בחינם, והלו״ז שלך יישמר ויסונכרן בין כל המכשירים'),btn:tr('יצירת חשבון'),html:()=>TABS('signup')+
     inp('aUser','text',tr('שם משתמש (3–20 תווים)'),'username','autocapitalize="off" spellcheck="false"')+'<div class="fieldnote" id="userNote"></div>'+
-    inp('aEmail','email',tr('אימייל (לשחזור סיסמה)'),'email')+inp('aPass','password',tr('סיסמה (6 תווים לפחות)'),'new-password')+inp('aPass2','password',tr('אימות סיסמה'),'new-password')},
+    inp('aEmail','email',tr('אימייל (לשחזור סיסמה)'),'email')+inp('aPass','password',tr('סיסמה (8 תווים לפחות)'),'new-password')+inp('aPass2','password',tr('אימות סיסמה'),'new-password')},
   login:{sub:tr('ברוך שובך! התחבר לחשבון שלך'),btn:tr('התחברות'),html:()=>TABS('login')+
     inp('aId','text',tr('שם משתמש או אימייל'),'username',`autocapitalize="off" spellcheck="false" value="${esc(lastLogin())}"`)+inp('aPass','password',tr('סיסמה'),'current-password')+
     tr('<button type="button" class="linkbtn" data-mode="forgot">שכחתי סיסמה</button>')},
@@ -1943,9 +1943,9 @@ const AUTH_VIEWS={
   forgot:{sub:tr('נשלח לאימייל שלך קישור לאיפוס הסיסמה'),btn:tr('שלח לי קוד'),html:()=>inp('aEmail','email',tr('האימייל של החשבון'),'email')+
     tr('<button type="button" class="linkbtn" data-mode="login">חזרה להתחברות</button>')},
   reset:{sub:'',btn:tr('שמור סיסמה חדשה'),html:()=>`<p class="authnote">${tr(`שלחנו קוד ל-`)}<b>${esc(authEmail)}</b>${tr(`. הזן אותו ובחר סיסמה חדשה.`)}</p>`+codeInp()+
-    inp('aPass','password',tr('סיסמה חדשה (6 תווים לפחות)'),'new-password')+inp('aPass2','password',tr('אימות סיסמה'),'new-password')+
+    inp('aPass','password',tr('סיסמה חדשה (8 תווים לפחות)'),'new-password')+inp('aPass2','password',tr('אימות סיסמה'),'new-password')+
     tr('<button type="button" class="linkbtn" id="aResend">לא קיבלתי, שלח שוב</button>')},
-  newpass:{sub:tr('בחר סיסמה חדשה לחשבון שלך'),btn:tr('שמור סיסמה חדשה'),html:()=>inp('aPass','password',tr('סיסמה חדשה (6 תווים לפחות)'),'new-password')+inp('aPass2','password',tr('אימות סיסמה'),'new-password')},
+  newpass:{sub:tr('בחר סיסמה חדשה לחשבון שלך'),btn:tr('שמור סיסמה חדשה'),html:()=>inp('aPass','password',tr('סיסמה חדשה (8 תווים לפחות)'),'new-password')+inp('aPass2','password',tr('אימות סיסמה'),'new-password')},
 };
 // 👁️ next to every password field: tap to show / hide what you typed
 const EYE_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -1997,7 +1997,7 @@ async function resendCode(){
 const val=id=>($(id)?$(id).value.trim():'');
 const passOk=()=>{
   const p=$('aPass').value;
-  if(p.length<6){authMsg(tr('הסיסמה צריכה להיות לפחות 6 תווים'));return null}
+  if(p.length<8){authMsg(tr('הסיסמה צריכה להיות לפחות 8 תווים'));return null}
   if(p!==$('aPass2').value){authMsg(tr('הסיסמאות לא זהות'));return null}
   return p;
 };
