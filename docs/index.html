@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="icon" href="icon-192.png?v=2">
 <script src="config.js"></script>
+<script src="i18n.js?v=1.12.0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <title>העוזר שלי</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -693,6 +694,27 @@ body.tod-dark .sync,body.tod-dark h1 .hi,body.tod-dark .kbd{color:#C9BDE6}
 .imp-done{text-align:center;padding:10px 4px 6px}
 .imp-big{font-size:44px;margin-bottom:6px}
 .btn:disabled{opacity:.5}
+/* language picker (first open) + left-to-right fixes for English */
+#langPick{position:fixed;inset:0;z-index:400;background:#fff;color:#15131F;display:flex;align-items:center;justify-content:center;padding:24px;transition:opacity .35s}
+#langPick.out{opacity:0}
+#langPick .lp-in{width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#langPick img{border-radius:18px;box-shadow:0 8px 24px rgba(139,92,246,.25)}
+#langPick h1{font:700 22px 'Rubik',sans-serif;margin:8px 0 0;color:#15131F;-webkit-text-fill-color:#15131F;background:none}
+#langPick p{margin:0 0 10px;color:#6B6880;font-size:16px}
+#langPick button{width:100%;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;border:1.5px solid #E4E0F2;background:#F8F6FE;font:600 18px 'Rubik',sans-serif;color:#15131F;cursor:pointer}
+#langPick button:active{background:#EDE7FD;border-color:#8B5CF6}
+#langPick button span{font-size:26px}
+#langPick small{margin-top:10px;color:#8A879A;font-size:12.5px;line-height:1.5}
+html[dir=ltr] .navbtn svg,html[dir=ltr] .pnav svg,html[dir=ltr] .obback svg{transform:scaleX(-1)}
+html[dir=ltr] .xclose{left:auto;right:14px}
+html[dir=ltr] .xclose~h2{padding-right:40px}
+html[dir=ltr] .msg.user{align-self:flex-end}
+html[dir=ltr] .msg.bot{align-self:flex-start}
+html[dir=ltr] .tipsmini,html[dir=ltr] .amenu button,html[dir=ltr] #authForm input,html[dir=ltr] .fieldnote,html[dir=ltr] .moretoggle,html[dir=ltr] .ntsheet ol,html[dir=ltr] .coachcard,html[dir=ltr] .obcard input[type=date]{text-align:left}
+html[dir=ltr] .pparts b{text-align:right}
+html[dir=ltr] .pweye{left:auto;right:6px}
+html[dir=ltr] .pwwrap input{padding-left:14px!important;padding-right:46px!important}
+html[lang=en] #sGender,html[lang=en] #sAsst,html[lang=en] .obq-g,html[lang=en] .obpick[data-pick=gender],html[lang=en] .obpick[data-pick=asst]{display:none}
 </style>
 </head>
 <body>
@@ -785,6 +807,7 @@ body.tod-dark .sync,body.tod-dark h1 .hi,body.tod-dark .kbd{color:#C9BDE6}
 <div class="overlay" id="setOverlay">
   <div class="sheet">
     <h2>הגדרות</h2>
+    <div class="field"><label>🌐 שפה · Language</label><div class="chips" id="sLang"><button class="chip" data-l="he" style="--c:var(--accent)">עברית</button><button class="chip" data-l="en" style="--c:var(--accent)">English</button></div></div>
     <div class="row">
       <div class="field"><label>אימונים בשבוע</label><input type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="7" id="sGoal"></div>
       <div class="field"><label>אורך אימון (דקות)</label><input type="number" inputmode="numeric" pattern="[0-9]*" min="15" max="240" step="15" id="sDur"></div>
@@ -904,15 +927,16 @@ body.tod-dark .sync,body.tod-dark h1 .hi,body.tod-dark .kbd{color:#C9BDE6}
 <div class="estbar" id="estBar" role="status"></div>
 
 <script>
+if(LANG==='en')trDom(document.body);
 const TYPES={
-  shift:{label:'משמרת',emoji:'🍽️',c:'var(--shift)',def:'משמרת'},
-  business:{label:'עסק',emoji:'💼',c:'var(--business)',def:'עבודה על העסק'},
-  workout:{label:'אימון',emoji:'💪',c:'var(--workout)',def:'אימון'},
-  partner:{label:'זוגיות ומשפחה',emoji:'❤️',c:'var(--partner)',def:'זמן עם האנשים שלי'},
-  other:{label:'אחר',emoji:'📌',c:'var(--other)',def:''}
+  shift:{label:tr('משמרת'),emoji:'🍽️',c:'var(--shift)',def:tr('משמרת')},
+  business:{label:tr('עסק'),emoji:'💼',c:'var(--business)',def:tr('עבודה על העסק')},
+  workout:{label:tr('אימון'),emoji:'💪',c:'var(--workout)',def:tr('אימון')},
+  partner:{label:tr('זוגיות ומשפחה'),emoji:'❤️',c:'var(--partner)',def:tr('זמן עם האנשים שלי')},
+  other:{label:tr('אחר'),emoji:'📌',c:'var(--other)',def:''}
 };
-const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
-const DSHORT=['א','ב','ג','ד','ה','ו','ש'];
+const DAYS=[tr('ראשון'),tr('שני'),tr('שלישי'),tr('רביעי'),tr('חמישי'),tr('שישי'),tr('שבת')];
+const DSHORT=[tr('א'),tr('ב'),tr('ג'),tr('ד'),tr('ה'),tr('ו'),tr('ש')];
 const KEY='my-schedule-v1';
 
 const SEED_PROFILE=`- עובד כמלצר (משמרות), ויש לו עסק משלו
@@ -944,6 +968,7 @@ function normalize(st){
   if(st.tips===undefined)st.tips=null;
   if(!Array.isArray(st.hiddenHolidays))st.hiddenHolidays=[];
   if(st.settings.holidays===undefined)st.settings.holidays=true;
+  st.settings.lang=LANG;
   if(!st.me||typeof st.me!=='object')st.me={};
   return st;
 }
@@ -952,19 +977,19 @@ const ME=()=>state.me||(state.me={});
 const firstName=()=>{const n=(ME().name||'').trim();return n?n.split(/\s+/)[0]:''};
 const userF=()=>ME().gender==='f';
 const asstF=()=>ME().asst==='f';
-const g=(m,f)=>userF()?f:m;                 // word addressed to the user
-const ga=(m,f)=>asstF()?f:m;                // word about the assistant
-const asstTitle=()=>(ME().asstName||'').trim()||ga('העוזר','העוזרת');
-function partOfDay(d=new Date()){const h=d.getHours();return h>=5&&h<12?['בוקר טוב','☀️']:h>=12&&h<17?['צהריים טובים','🌤️']:h>=17&&h<21?['ערב טוב','🌆']:['לילה טוב','🌙']}
+const g=(m,f)=>LANG!=='en'&&userF()?f:m;                 // word addressed to the user
+const ga=(m,f)=>LANG!=='en'&&asstF()?f:m;                // word about the assistant
+const asstTitle=()=>(ME().asstName||'').trim()||ga(tr('העוזר'),tr('העוזרת'));
+function partOfDay(d=new Date()){const h=d.getHours();return h>=5&&h<12?[tr('בוקר טוב'),'☀️']:h>=12&&h<17?[tr('צהריים טובים'),'🌤️']:h>=17&&h<21?[tr('ערב טוב'),'🌆']:[tr('לילה טוב'),'🌙']}
 function renderHello(){
   const el=document.getElementById('hello');if(!el)return;
   const fn=firstName();
   if(fn){const [t,e]=partOfDay();el.innerHTML=`<small class="hi"><span class="hie">${e}</span><span>${t},</span></small>${esc(fn)}`;el.title=`${t}, ${fn}`}
-  else el.textContent='העוזר שלי';
+  else el.textContent=tr('העוזר שלי');
   const fab=document.getElementById('chatBtn');
-  if(fab)fab.textContent=`💬 ${g('תגיד','תגידי')} ${ga('לעוזר','לעוזרת')}`;
+  if(fab)fab.textContent=`💬 ${g(tr('תגיד'),tr('תגידי'))} ${ga(tr('לעוזר'),tr('לעוזרת'))}`;
   const ch=document.querySelector('#chatOverlay .chathead h2');
-  if(ch)ch.innerHTML=`💬 ${esc(asstTitle())}${ME().asstName?'':ga(' האישי',' האישית')}<small>${g('כתוב','כתבי')} מה צריך לעשות, ${ga('אני אסדר','אני אסדר')} את הלו"ז</small>`;
+  if(ch)ch.innerHTML=`💬 ${esc(asstTitle())}${ME().asstName?'':ga(tr(' האישי'),tr(' האישית'))}<small>${g(tr('כתוב'),tr('כתבי'))} ${tr(`מה צריך לעשות,`)} ${ga(tr('אני אסדר'),tr('אני אסדר'))} ${tr(`את הלו"ז`)}</small>`;
 }
 function birthdayOn(date){
   const b=ME().birth;if(!b||!/^\d{4}-\d{2}-\d{2}$/.test(b))return null;
@@ -973,7 +998,7 @@ function birthdayOn(date){
   if(m===1&&d===29&&new Date(date.getFullYear(),1,29).getMonth()!==1)d=28;
   if(date.getMonth()!==m||date.getDate()!==d||date.getFullYear()<by)return null;
   const age=date.getFullYear()-by;
-  return {id:'my-birthday',name:`יום ההולדת שלי${age>0?' · '+age:''}`,emo:'🎂',kind:'special',date};
+  return {id:'my-birthday',name:`${tr(`יום ההולדת שלי`)}${age>0?' · '+age:''}`,emo:'🎂',kind:'special',date};
 }
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -1066,49 +1091,49 @@ function holidaysForHebYear(y){
   const plus=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
   // Tishrei
   const rh=hDate(y,7,1);
-  add('erev-rh','ערב ראש השנה','🍎',plus(rh,-1));
-  add('rosh-hashana','ראש השנה','🍎',rh);add('rosh-hashana','ראש השנה (יום ב׳)','🍎',hDate(y,7,2));
-  let g=hDate(y,7,3);if(dow(g)===6)g=plus(g,1);add('gedalia','צום גדליה','🕯️',g,'memorial');
-  add('erev-yk','ערב יום כיפור','🕊️',hDate(y,7,9));
-  add('yom-kippur','יום כיפור','🕊️',hDate(y,7,10));
-  add('erev-sukkot','ערב סוכות','🌿',hDate(y,7,14));
-  add('sukkot','סוכות','🌿',hDate(y,7,15));
-  for(let i=16;i<=20;i++)add('chol-hamoed-sukkot','חול המועד סוכות','🌿',hDate(y,7,i));
-  add('hoshana-raba','הושענא רבה','🌿',hDate(y,7,21));
-  add('simchat-torah','שמחת תורה','📜',hDate(y,7,22));
+  add('erev-rh',tr('ערב ראש השנה'),'🍎',plus(rh,-1));
+  add('rosh-hashana',tr('ראש השנה'),'🍎',rh);add('rosh-hashana',tr('ראש השנה (יום ב׳)'),'🍎',hDate(y,7,2));
+  let g=hDate(y,7,3);if(dow(g)===6)g=plus(g,1);add('gedalia',tr('צום גדליה'),'🕯️',g,'memorial');
+  add('erev-yk',tr('ערב יום כיפור'),'🕊️',hDate(y,7,9));
+  add('yom-kippur',tr('יום כיפור'),'🕊️',hDate(y,7,10));
+  add('erev-sukkot',tr('ערב סוכות'),'🌿',hDate(y,7,14));
+  add('sukkot',tr('סוכות'),'🌿',hDate(y,7,15));
+  for(let i=16;i<=20;i++)add('chol-hamoed-sukkot',tr('חול המועד סוכות'),'🌿',hDate(y,7,i));
+  add('hoshana-raba',tr('הושענא רבה'),'🌿',hDate(y,7,21));
+  add('simchat-torah',tr('שמחת תורה'),'📜',hDate(y,7,22));
   // Kislev–Tevet
   // candles are lit in the evening: candle 1 on the eve of 25 Kislev, the 8th day has no new candle
-  const ch=hDate(y,9,25);for(let i=0;i<8;i++)add('chanuka',`חנוכה · נר ${i+1}`,'🕎',plus(ch,i-1));add('chanuka','חנוכה · יום אחרון','🕎',plus(ch,7));
-  add('asara-btevet','עשרה בטבת','🕯️',hDate(y,10,10),'memorial');
+  const ch=hDate(y,9,25);for(let i=0;i<8;i++)add('chanuka',`${tr(`חנוכה · נר`)} ${i+1}`,'🕎',plus(ch,i-1));add('chanuka',tr('חנוכה · יום אחרון'),'🕎',plus(ch,7));
+  add('asara-btevet',tr('עשרה בטבת'),'🕯️',hDate(y,10,10),'memorial');
   // Shvat
-  add('tu-bishvat','ט״ו בשבט','🌳',hDate(y,11,15));
-  add('family-day','יום המשפחה','👨‍👩‍👧',hDate(y,11,30),'special');
+  add('tu-bishvat',tr('ט״ו בשבט'),'🌳',hDate(y,11,15));
+  add('family-day',tr('יום המשפחה'),'👨‍👩‍👧',hDate(y,11,30),'special');
   // Adar
   const A=adarOf(y);
-  let te=hDate(y,A,13);if(dow(te)===6)te=plus(te,-2);add('taanit-esther','תענית אסתר','🕯️',te,'memorial');
-  add('purim','פורים','🎭',hDate(y,A,14));
-  add('shushan-purim','שושן פורים','🎭',hDate(y,A,15));
+  let te=hDate(y,A,13);if(dow(te)===6)te=plus(te,-2);add('taanit-esther',tr('תענית אסתר'),'🕯️',te,'memorial');
+  add('purim',tr('פורים'),'🎭',hDate(y,A,14));
+  add('shushan-purim',tr('שושן פורים'),'🎭',hDate(y,A,15));
   // Nisan
-  add('erev-pesach','ערב פסח','🍷',hDate(y,1,14));
-  add('pesach','פסח','🍷',hDate(y,1,15));
-  for(let i=16;i<=20;i++)add('chol-hamoed-pesach','חול המועד פסח','🍷',hDate(y,1,i));
-  add('shvii-pesach','שביעי של פסח','🍷',hDate(y,1,21));
+  add('erev-pesach',tr('ערב פסח'),'🍷',hDate(y,1,14));
+  add('pesach',tr('פסח'),'🍷',hDate(y,1,15));
+  for(let i=16;i<=20;i++)add('chol-hamoed-pesach',tr('חול המועד פסח'),'🍷',hDate(y,1,i));
+  add('shvii-pesach',tr('שביעי של פסח'),'🍷',hDate(y,1,21));
   let sh=hDate(y,1,27);if(dow(sh)===5)sh=plus(sh,-1);else if(dow(sh)===0)sh=plus(sh,1);
-  add('yom-hashoah','יום השואה','🕯️',sh,'memorial');
+  add('yom-hashoah',tr('יום השואה'),'🕯️',sh,'memorial');
   // Iyar: Independence Day moves to avoid Shabbat
   let ha=hDate(y,2,5);
   if(dow(ha)===5)ha=plus(ha,-1);else if(dow(ha)===6)ha=plus(ha,-2);else if(dow(ha)===1)ha=plus(ha,1);
-  add('yom-hazikaron','יום הזיכרון','🕯️',plus(ha,-1),'memorial');
-  add('yom-haatzmaut','יום העצמאות','🇮🇱',ha);
-  add('lag-baomer','ל״ג בעומר','🔥',hDate(y,2,18));
-  add('yom-yerushalayim','יום ירושלים','🏛️',hDate(y,2,28));
+  add('yom-hazikaron',tr('יום הזיכרון'),'🕯️',plus(ha,-1),'memorial');
+  add('yom-haatzmaut',tr('יום העצמאות'),'🇮🇱',ha);
+  add('lag-baomer',tr('ל״ג בעומר'),'🔥',hDate(y,2,18));
+  add('yom-yerushalayim',tr('יום ירושלים'),'🏛️',hDate(y,2,28));
   // Sivan
-  add('erev-shavuot','ערב שבועות','🌾',hDate(y,3,5));
-  add('shavuot','שבועות','🌾',hDate(y,3,6));
+  add('erev-shavuot',tr('ערב שבועות'),'🌾',hDate(y,3,5));
+  add('shavuot',tr('שבועות'),'🌾',hDate(y,3,6));
   // Tammuz / Av
-  let t17=hDate(y,4,17);if(dow(t17)===6)t17=plus(t17,1);add('17-tammuz','י״ז בתמוז','🕯️',t17,'memorial');
-  let t9=hDate(y,5,9);if(dow(t9)===6)t9=plus(t9,1);add('tisha-bav','תשעה באב','🕯️',t9,'memorial');
-  add('tu-bav','ט״ו באב','💕',hDate(y,5,15),'special');
+  let t17=hDate(y,4,17);if(dow(t17)===6)t17=plus(t17,1);add('17-tammuz',tr('י״ז בתמוז'),'🕯️',t17,'memorial');
+  let t9=hDate(y,5,9);if(dow(t9)===6)t9=plus(t9,1);add('tisha-bav',tr('תשעה באב'),'🕯️',t9,'memorial');
+  add('tu-bav',tr('ט״ו באב'),'💕',hDate(y,5,15),'special');
   return L;
 }
 const HOL_CACHE={};
@@ -1121,8 +1146,8 @@ function holidaysOfYear(gy){
   }));
   // secular special days
   const sp=(m,d,id,name,emo)=>{const k=dkey(new Date(gy,m,d));(map[k]||(map[k]=[])).push({id,name,emo,kind:'special',date:new Date(gy,m,d)})};
-  sp(0,1,'new-year','ראש השנה האזרחית','🎆');
-  sp(1,14,'valentine','יום האהבה (ולנטיין)','💘');
+  sp(0,1,'new-year',tr('ראש השנה האזרחית'),'🎆');
+  sp(1,14,'valentine',tr('יום האהבה (ולנטיין)'),'💘');
   return HOL_CACHE[gy]=map;
 }
 // holidays shown on a date, respecting settings
@@ -1138,11 +1163,11 @@ function holidayName(id){
   if(HOL_NAMES[id])return HOL_NAMES[id];
   const y=new Date().getFullYear();
   for(const yy of [y,y+1]){for(const list of Object.values(holidaysOfYear(yy)))for(const h of list){if(!HOL_NAMES[h.id])HOL_NAMES[h.id]=h.name.replace(/ ·.*| \(יום ב׳\)/,'')}}
-  return id==='my-birthday'?'יום ההולדת שלי':(HOL_NAMES[id]||id);
+  return id==='my-birthday'?tr('יום ההולדת שלי'):(HOL_NAMES[id]||id);
 }
 
 /* ---------- render ---------- */
-const MONTHS=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const MONTHS=[tr('ינואר'),tr('פברואר'),tr('מרץ'),tr('אפריל'),tr('מאי'),tr('יוני'),tr('יולי'),tr('אוגוסט'),tr('ספטמבר'),tr('אוקטובר'),tr('נובמבר'),tr('דצמבר')];
 let view='w';try{view=localStorage.getItem('sched-view')||'w'}catch(e){}
 let curDate=new Date();curDate.setHours(0,0,0,0);
 let curMonth=new Date(curDate.getFullYear(),curDate.getMonth(),1);
@@ -1152,7 +1177,7 @@ function evExtras(e){
   const p=[];
   if(e.location)p.push(`<a class="evx-a" href="${esc(mapHref(e.location))}" target="_blank" rel="noopener">📍 ${esc(e.location)}</a>`);
   if(e.phone&&telHref(e.phone))p.push(`<a class="evx-a" href="${esc(telHref(e.phone))}">📞 <bdi dir="ltr">${esc(e.phone)}</bdi></a>`);
-  if(e.link&&linkHref(e.link))p.push(`<a class="evx-a" href="${esc(linkHref(e.link))}" target="_blank" rel="noopener">🔗 קישור</a>`);
+  if(e.link&&linkHref(e.link))p.push(`<a class="evx-a" href="${esc(linkHref(e.link))}" target="_blank" rel="noopener">${tr(`🔗 קישור`)}</a>`);
   const n=e.notes?`<div class="evnote">📝 ${esc(e.notes)}</div>`:'';
   return (p.length?`<div class="evx">${p.join('')}</div>`:'')+n;
 }
@@ -1162,20 +1187,20 @@ function dayCard(d,ti,big){
   const bad=conflictsOf(list);
   let html=`<div class="day ${big?'dayview':''} ${d===ti?'today':''} ${d<ti&&!big?'past':''}">
     <div class="dayhead">
-      <div><span class="dayname">${DAYS[d]}${d===ti?'<span class="tag">היום</span>':''}</span>
+      <div><span class="dayname">${DAYS[d]}${d===ti?tr('<span class="tag">היום</span>'):''}</span>
       <span class="daydate"> ${date.getDate()}.${date.getMonth()+1}</span></div>
-      <button class="addday" data-add="${d}">+ הוסף</button>
+      <button class="addday" data-add="${d}">${tr(`+ הוסף`)}</button>
     </div>`;
   const hols=holidaysOn(date);
-  if(hols.length)html+=`<div class="hols">${hols.map(h=>`<button class="hol ${h.kind}" data-hol="${h.id}" title="לחץ כדי להסתיר">${h.emo} ${esc(h.name)}</button>`).join('')}</div>`;
-  if(!list.length&&!hols.length)html+=`<div class="empty">יום פנוי</div>`;
+  if(hols.length)html+=`<div class="hols">${hols.map(h=>`<button class="hol ${h.kind}" data-hol="${h.id}" title="${tr(`לחץ כדי להסתיר`)}">${h.emo} ${esc(h.name)}</button>`).join('')}</div>`;
+  if(!list.length&&!hols.length)html+=`<div class="empty">${tr(`יום פנוי`)}</div>`;
   list.forEach(e=>{
     const T=TYPES[e.type];
     html+=`<div class="ev ${e.done?'isdone':''} ${bad.has(e.id)?'conflict':''}" style="--c:${T.c}" data-ev="${e.id}">
-      <button class="check" data-done="${e.id}" title="סמן כבוצע">${e.done?'✓':''}</button>
+      <button class="check" data-done="${e.id}" title="${tr(`סמן כבוצע`)}">${e.done?'✓':''}</button>
       <div class="evbody">
         <div class="evtitle">${esc(e.title||T.label)}</div>
-        <div class="evmeta"><span class="tlabel">${isReminder(e)?'🔔 תזכורת':T.label}</span> · ${isReminder(e)?e.start:trange(e.start,e.end)}${e.protected?' · <span class="rep">🛡️ מוגן</span>':''}${e.recurring?' · <span class="rep">🔁 כל שבוע</span>':''}${bad.has(e.id)?' · <span class="warn">מתנגש!</span>':''}</div>
+        <div class="evmeta"><span class="tlabel">${isReminder(e)?tr('🔔 תזכורת'):T.label}</span> · ${isReminder(e)?e.start:trange(e.start,e.end)}${e.protected?tr(' · <span class="rep">🛡️ מוגן</span>'):''}${e.recurring?tr(' · <span class="rep">🔁 כל שבוע</span>'):''}${bad.has(e.id)?tr(' · <span class="warn">מתנגש!</span>'):''}</div>
         ${evExtras(e)}
       </div></div>`;
   });
@@ -1202,8 +1227,8 @@ function renderDay(){
   curWS=weekStart(curDate);
   const today=new Date();today.setHours(0,0,0,0);
   const diff=Math.round((curDate-today)/864e5);
-  const lbl=diff===0?'היום':diff===1?'מחר':diff===-1?'אתמול':DAYS[curDate.getDay()];
-  $('range').innerHTML=`${curDate.getDate()} ב${MONTHS[curDate.getMonth()]}<small>${lbl}</small>`;
+  const lbl=diff===0?tr('היום'):diff===1?tr('מחר'):diff===-1?tr('אתמול'):DAYS[curDate.getDay()];
+  $('range').innerHTML=`${LANG==='en'?MONTHS[curDate.getMonth()]+' '+curDate.getDate():curDate.getDate()+' ב'+MONTHS[curDate.getMonth()]}<small>${lbl}</small>`;
   $('days').innerHTML=dayTimeline(curDate,diff);
 }
 /* ---------- day view: timeline + free slots + tomorrow / evening card ---------- */
@@ -1228,7 +1253,7 @@ function dayTimeline(date,diff){
   let hrsHtml='';for(let h=startH;h<endH;h++)hrsHtml+=`<span style="top:${px((h-startH)*60)}px">${pad(h)}:00</span>`;
   // free gaps (60 min and up, from now on for today)
   let free=0,gaps='',cur=isToday?Math.max(7*60,Math.ceil(nm/15)*15):7*60;
-  const gap=(a,b)=>{if(past||b-a<60)return;free+=b-a;gaps+=`<button class="dg-free" style="top:${px(a-top0)+3}px;height:${px(b-a)-6}px" data-free="${d}|${toTime(a)}|${toTime(Math.min(b,a+60))}"><span>פנוי <bdi dir="ltr">${toTime(a)}–${toTime(b>=1440?1439:b)}</bdi> · ${fmtH(b-a)} ש׳</span><em>+</em></button>`};
+  const gap=(a,b)=>{if(past||b-a<60)return;free+=b-a;gaps+=`<button class="dg-free" style="top:${px(a-top0)+3}px;height:${px(b-a)-6}px" data-free="${d}|${toTime(a)}|${toTime(Math.min(b,a+60))}"><span>${tr(`פנוי`)} <bdi dir="ltr">${toTime(a)}–${toTime(b>=1440?1439:b)}</bdi> · ${fmtH(b-a)} ${tr(`ש׳`)}</span><em>+</em></button>`};
   blocks.filter(b=>!b.rem).forEach(b=>{gap(cur,b.s);cur=Math.max(cur,b.en)});gap(cur,23*60);
   // events
   const evs=blocks.map(b=>{
@@ -1236,29 +1261,29 @@ function dayTimeline(date,diff){
     const w=100/b.lanes,small=h<44;
     const meta=b.rem?`🔔 ${e.start}`:trange(e.start,e.end)+(e.location?` · 📍 ${esc(e.location)}`:'');
     return `<div class="dg-ev ${e.done?'isdone':''} ${live?'live':''} ${bad.has(e.id)?'conflict':''} ${small?'sm':''}" style="--c:${T.c};top:${px(b.s-top0)+1}px;height:${h}px;inset-inline-start:calc(${b.lane*w}% + 2px);width:calc(${w}% - 4px)" data-ev="${e.id}">
-      <button class="dg-chk" data-done="${e.id}" title="סמן כבוצע">${e.done?'✓':''}</button>
-      <div class="dg-txt"><b>${esc(e.title||T.label)}${live?'<i>עכשיו</i>':''}</b><small>${meta}</small></div></div>`;
+      <button class="dg-chk" data-done="${e.id}" title="${tr(`סמן כבוצע`)}">${e.done?'✓':''}</button>
+      <div class="dg-txt"><b>${esc(e.title||T.label)}${live?tr('<i>עכשיו</i>'):''}</b><small>${meta}</small></div></div>`;
   }).join('');
   const nowHtml=isToday&&nm>=top0?`<div class="dg-now" style="top:${px(nm-top0)}px"><span>${toTime(nm)}</span></div>`:'';
   const hols=holidaysOn(date);
-  const holHtml=hols.length?`<div class="hols">${hols.map(h=>`<button class="hol ${h.kind}" data-hol="${h.id}" title="לחץ כדי להסתיר">${h.emo} ${esc(h.name)}</button>`).join('')}</div>`:'';
-  const cnt=list.length?`${list.length} ${list.length===1?'דבר':'דברים'}`:'יום פנוי';
-  const freeTxt=!past&&free?` · ${fmtH(free)} ש׳ פנויות`:'';
-  let h=`<div class="day dayview dg ${isToday?'today':''}"><div class="dt-head"><span>${cnt}${freeTxt}</span><button class="addday" data-add="${d}">+ הוסף</button></div>${holHtml}
+  const holHtml=hols.length?`<div class="hols">${hols.map(h=>`<button class="hol ${h.kind}" data-hol="${h.id}" title="${tr(`לחץ כדי להסתיר`)}">${h.emo} ${esc(h.name)}</button>`).join('')}</div>`:'';
+  const cnt=list.length?`${list.length} ${list.length===1?tr('דבר'):tr('דברים')}`:tr('יום פנוי');
+  const freeTxt=!past&&free?` · ${fmtH(free)} ${tr(`ש׳ פנויות`)}`:'';
+  let h=`<div class="day dayview dg ${isToday?'today':''}"><div class="dt-head"><span>${cnt}${freeTxt}</span><button class="addday" data-add="${d}">${tr(`+ הוסף`)}</button></div>${holHtml}
     <div class="dg-wrap"><div class="dg-hours" style="height:${H}px">${hrsHtml}</div>
     <div class="dg-grid" style="height:${H}px;--hpx:${DG_PX}px" data-grid="${d}|${startH}">${gaps}${evs}${nowHtml}</div></div></div>`;
   // desktop side panel: the day in numbers
   const byType={};blocks.filter(b=>!b.rem).forEach(b=>{byType[b.e.type]=(byType[b.e.type]||0)+(b.en-b.s)});
   const doneN=list.filter(e=>e.done).length;
-  h+=`<div class="dt-sum"><h3>היום במספרים</h3>${Object.entries(byType).map(([t,m])=>`<div><span><i style="--c:${TYPES[t].c}"></i>${TYPES[t].label}</span><b>${fmtH(m)} ש׳</b></div>`).join('')}${!past?`<div><span><i style="--c:var(--accent)"></i>זמן פנוי</span><b>${fmtH(free)} ש׳</b></div>`:''}<div><span>✓ בוצעו</span><b>${doneN} מתוך ${list.length}</b></div></div>`;
+  h+=`<div class="dt-sum"><h3>${tr(`היום במספרים`)}</h3>${Object.entries(byType).map(([t,m])=>`<div><span><i style="--c:${TYPES[t].c}"></i>${TYPES[t].label}</span><b>${fmtH(m)} ${tr(`ש׳`)}</b></div>`).join('')}${!past?`<div><span><i style="--c:var(--accent)"></i>${tr(`זמן פנוי`)}</span><b>${fmtH(free)} ${tr(`ש׳`)}</b></div>`:''}<div><span>${tr(`✓ בוצעו`)}</span><b>${doneN} ${tr(`מתוך`)} ${list.length}</b></div></div>`;
   // bottom: evening summary (today, from 19:00) + tomorrow
   if(isToday&&n.getHours()>=19&&typeof openEvening==='function'){
     const open=typeof openTasksOn==='function'?openTasksOn(n).length:0;
-    h+=`<button class="dt-card dt-eve" data-evening>🌙 <span><b>סיכום ערב</b><small>${open?`${open} ${open===1?'דבר פתוח':'דברים פתוחים'} מהיום. מה עושים איתם?`:'הכול סגור להיום. רוצה לעבור על היום?'}</small></span><em>‹</em></button>`;
+    h+=`<button class="dt-card dt-eve" data-evening>🌙 <span><b>${tr(`סיכום ערב`)}</b><small>${open?`${open} ${open===1?tr('דבר פתוח'):tr('דברים פתוחים')} ${tr(`מהיום. מה עושים איתם?`)}`:tr('הכול סגור להיום. רוצה לעבור על היום?')}</small></span><em>‹</em></button>`;
   }
   const tm=addDays(date,1),tl=itemsOn(tm).slice().sort((a,b)=>toMin(a.start)-toMin(b.start));
-  const tLbl=diff===0?'מחר · ':diff===-1?'היום · ':'';
-  h+=`<button class="dt-card dt-tmr" data-next-day>📅 <span><b>${tLbl}${DAYS[tm.getDay()]} ${tm.getDate()}.${tm.getMonth()+1}</b><small>${tl.length?tl.slice(0,2).map(e=>`<bdi dir="ltr">${e.start}</bdi> ${esc(e.title||TYPES[e.type].label)}`).join(' · ')+(tl.length>2?` · +${tl.length-2}`:''):'עוד אין כלום. יום פנוי.'}</small></span><em>‹</em></button>`;
+  const tLbl=diff===0?tr('מחר · '):diff===-1?tr('היום · '):'';
+  h+=`<button class="dt-card dt-tmr" data-next-day>📅 <span><b>${tLbl}${DAYS[tm.getDay()]} ${tm.getDate()}.${tm.getMonth()+1}</b><small>${tl.length?tl.slice(0,2).map(e=>`<bdi dir="ltr">${e.start}</bdi> ${esc(e.title||TYPES[e.type].label)}`).join(' · ')+(tl.length>2?` · +${tl.length-2}`:''):tr('עוד אין כלום. יום פנוי.')}</small></span><em>‹</em></button>`;
   // scroll once per day shown: to "now" today, else to the first event
   const key=dkey(date);
   if(dgScrolled!==key){dgScrolled=key;requestAnimationFrame(()=>{const t=document.querySelector('.dg-now')||document.querySelector('.dg-ev');if(t){const y=t.getBoundingClientRect().top+scrollY-innerHeight*0.35;window.scrollTo({top:Math.max(0,y),behavior:'smooth'})}})}
@@ -1266,7 +1291,7 @@ function dayTimeline(date,diff){
 }
 function renderMonth(){
   const y=curMonth.getFullYear(),m=curMonth.getMonth();
-  $('range').innerHTML=`${MONTHS[m]} ${y}<small>חודש</small>`;
+  $('range').innerHTML=`${MONTHS[m]} ${y}<small>${tr(`חודש`)}</small>`;
   const today=new Date();today.setHours(0,0,0,0);
   const first=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
   let h='<div class="month"><div class="mhead">'+DSHORT.map(x=>`<div>${x}</div>`).join('')+'</div><div class="mgrid">';
@@ -1275,7 +1300,7 @@ function renderMonth(){
     const dt=new Date(y,m,d);
     const types=[...new Set(itemsOn(dt).map(e=>e.type))].slice(0,4);
     const cls=+dt===+today?'today':(dt<today?'past':'');
-    h+=`<button class="mcell ${cls}" data-date="${dkey(dt)}">${d}<span class="mdots">${types.map(t=>`<i style="--c:${TYPES[t].c}"></i>`).join('')}</span><span class="mhol">${holidaysOn(dt).slice(0,1).map(h=>h.emo).join('')}</span><span class="mtitles">${holidaysOn(dt).slice(0,1).map(h=>`<em class="hem">${h.emo} ${esc(h.name)}</em>`).join('')}${(()=>{const l=itemsOn(dt);return l.slice(0,holidaysOn(dt).length?2:3).map(e=>`<em style="--c:${TYPES[e.type].c}">${e.start} ${esc(e.title)}</em>`).join('')+(l.length>3?`<em class="more">+${l.length-3} נוספים</em>`:'')})()}</span></button>`;
+    h+=`<button class="mcell ${cls}" data-date="${dkey(dt)}">${d}<span class="mdots">${types.map(t=>`<i style="--c:${TYPES[t].c}"></i>`).join('')}</span><span class="mhol">${holidaysOn(dt).slice(0,1).map(h=>h.emo).join('')}</span><span class="mtitles">${holidaysOn(dt).slice(0,1).map(h=>`<em class="hem">${h.emo} ${esc(h.name)}</em>`).join('')}${(()=>{const l=itemsOn(dt);return l.slice(0,holidaysOn(dt).length?2:3).map(e=>`<em style="--c:${TYPES[e.type].c}">${e.start} ${esc(e.title)}</em>`).join('')+(l.length>3?`<em class="more">+${l.length-3} ${tr(`נוספים`)}</em>`:'')})()}</span></button>`;
   }
   h+='</div><div class="mlegend">'+Object.entries(TYPES).map(([k,t])=>`<span style="--c:${t.c}">${t.label}</span>`).join('')+'</div></div>';
   $('days').innerHTML=h;
@@ -1285,7 +1310,7 @@ function scrollToCurMonth(){
 }
 function renderYear(){
   const y=curYear;
-  $('range').innerHTML=`${y}<small>שנה</small>`;
+  $('range').innerHTML=`${y}<small>${tr(`שנה`)}</small>`;
   const today=new Date();today.setHours(0,0,0,0);
   let tot={wDone:0,shiftM:0,bizM:0,partner:0,busyDays:0};
   let months='';
@@ -1309,14 +1334,14 @@ function renderYear(){
     tot.wDone+=mw;tot.shiftM+=ms;tot.bizM+=mb;
     const isCur=y===today.getFullYear()&&m===today.getMonth();
     months+=`<button class="ymonth ${isCur?'cur':''}" data-month="${m}"><h3>${MONTHS[m]}</h3><div class="ymini">${mini}</div>
-      <div class="ymeta">💪 ${mw} · 🍽️ ${hrs(ms)} ש׳ · 💼 ${hrs(mb)} ש׳</div></button>`;
+      <div class="ymeta">💪 ${mw} · 🍽️ ${hrs(ms)} ${tr(`ש׳ · 💼`)} ${hrs(mb)} ${tr(`ש׳`)}</div></button>`;
   }
   const st=(lbl,val,sub)=>`<div class="stat"><div class="lbl">${lbl}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`;
   $('days').innerHTML=`<div class="ystats">
-    ${st('💪 אימונים שבוצעו',tot.wDone,'השנה')}
-    ${st('🍽️ שעות משמרת',hrs(tot.shiftM),'עד היום')}
-    ${st('💼 שעות על העסק',hrs(tot.bizM),'עד היום')}
-    ${st('❤️ זמן זוגי ומשפחה',tot.partner,'עד היום')}
+    ${st(tr('💪 אימונים שבוצעו'),tot.wDone,tr('השנה'))}
+    ${st(tr('🍽️ שעות משמרת'),hrs(tot.shiftM),tr('עד היום'))}
+    ${st(tr('💼 שעות על העסק'),hrs(tot.bizM),tr('עד היום'))}
+    ${st(tr('❤️ זמן זוגי ומשפחה'),tot.partner,tr('עד היום'))}
   </div><div class="ygrid">${months}</div>`;
 }
 const PHONE=window.matchMedia('(max-width:699px)');
@@ -1332,15 +1357,15 @@ function renderWeekPhone(wDone,wSch,goal,shiftM,bizM){
     const date=addDays(curWS,d),list=items(d),hol=holidaysOn(date);
     const types=[...new Set(list.map(e=>e.type))].slice(0,3);
     const mark=types.length?types.map(t=>`<i style="--c:${TYPES[t].c}"></i>`).join(''):(hol.length?hol[0].emo:'');
-    return `<button class="pday ${d===sel?'on':''} ${d===ti?'td':''}" data-pday="${k}"><span>${'אבגדהוש'[d]}׳</span><b>${date.getDate()}</b><span class="pd">${mark}</span></button>`;
+    return `<button class="pday ${d===sel?'on':''} ${d===ti?'td':''}" data-pday="${k}"><span>${tr('אבגדהוש')[d]}${tr(`׳`)}</span><b>${date.getDate()}</b><span class="pd">${mark}</span></button>`;
   }).join('');
   const date=addDays(curWS,sel),n=items(sel).length;
   const end=addDays(curWS,6);
   const isCur=ti>=0&&ti<7;
-  const lbl=sel===ti?'היום':DAYS[sel];
-  $('pstrip').innerHTML=`<div class="pstrip"><button class="pnav" data-pnav="-1" title="שבוע קודם"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="pdays">${strip}</div><button class="pnav" data-pnav="1" title="שבוע הבא"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button></div>`;
-  $('days').innerHTML=`${isCur?'':`<div class="pweek">${curWS.getDate()}.${curWS.getMonth()+1} – ${end.getDate()}.${end.getMonth()+1} · <button data-ptoday style="color:var(--accent);font-weight:600">חזרה להיום</button></div>`}
-  <div class="psect">${lbl}${sel===ti?' · '+DAYS[sel]:''} ${date.getDate()}.${date.getMonth()+1}<span>${n?n+(n===1?' דבר':' דברים'):'פנוי'} · <button class="padd" data-add="${sel}">+ הוסף</button></span></div>
+  const lbl=sel===ti?tr('היום'):DAYS[sel];
+  $('pstrip').innerHTML=`<div class="pstrip"><button class="pnav" data-pnav="-1" title="${tr(`שבוע קודם`)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="pdays">${strip}</div><button class="pnav" data-pnav="1" title="${tr(`שבוע הבא`)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button></div>`;
+  $('days').innerHTML=`${isCur?'':`<div class="pweek">${curWS.getDate()}.${curWS.getMonth()+1} – ${end.getDate()}.${end.getMonth()+1} · <button data-ptoday style="color:var(--accent);font-weight:600">${tr(`חזרה להיום`)}</button></div>`}
+  <div class="psect">${lbl}${sel===ti?' · '+DAYS[sel]:''} ${date.getDate()}.${date.getMonth()+1}<span>${n?n+(n===1?tr(' דבר'):tr(' דברים')):tr('פנוי')} · <button class="padd" data-add="${sel}">${tr(`+ הוסף`)}</button></span></div>
   ${dayCard(sel,ti,true)}`;
 }
 $('pstrip').addEventListener('click',e=>{
@@ -1351,9 +1376,9 @@ $('days').addEventListener('click',e=>{if(e.target.closest('[data-ptoday]')){pSe
 function renderWeek(){
   const end=addDays(curWS,6);
   const isCur=todayIdx()>=0&&todayIdx()<7;
-  $('range').innerHTML=`${curWS.getDate()}.${curWS.getMonth()+1} – ${end.getDate()}.${end.getMonth()+1}<small>${isCur?'השבוע':(todayIdx()===7?'שבוע שעבר':'שבוע הבא')}</small>`;
+  $('range').innerHTML=`${curWS.getDate()}.${curWS.getMonth()+1} – ${end.getDate()}.${end.getMonth()+1}<small>${isCur?tr('השבוע'):(todayIdx()===7?tr('שבוע שעבר'):tr('שבוע הבא'))}</small>`;
   if(Math.abs(curWS-weekStart(new Date()))>8*864e5){
-    $('range').querySelector('small').textContent=curWS<new Date()?'עבר':'עתידי';
+    $('range').querySelector('small').textContent=curWS<new Date()?tr('עבר'):tr('עתידי');
   }
 
   // stats
@@ -1369,9 +1394,9 @@ function renderWeek(){
   let dots='';
   for(let i=0;i<Math.max(goal,wSch);i++)dots+=`<span class="dot ${i<wDone?'done':(i<wSch?'sch':'')}"></span>`;
   $('stats').innerHTML=`
-    <div class="stat wstat"><div class="ring" style="--p:${Math.min(100,Math.round(wDone/goal*100))}"><span>${wDone}/${goal}</span></div><div><div class="lbl">💪 אימונים</div><div style="font-size:12px;color:var(--muted);margin-top:3px">${wDone>=goal?'🔥 יעד הושג':(wSch?wSch+' מתוכננים':'עוד לא שובצו')}</div></div></div>
-    <div class="stat"><div class="lbl">🍽️ משמרות</div><div class="val">${hrs(shiftM)}<span style="font-size:13px;font-weight:500"> ש׳</span></div></div>
-    <div class="stat"><div class="lbl">💼 עסק</div><div class="val">${hrs(bizM)}<span style="font-size:13px;font-weight:500"> ש׳</span></div></div>`;
+    <div class="stat wstat"><div class="ring" style="--p:${Math.min(100,Math.round(wDone/goal*100))}"><span>${wDone}/${goal}</span></div><div><div class="lbl">${tr(`💪 אימונים`)}</div><div style="font-size:12px;color:var(--muted);margin-top:3px">${wDone>=goal?tr('🔥 יעד הושג'):(wSch?wSch+tr(' מתוכננים'):tr('עוד לא שובצו'))}</div></div></div>
+    <div class="stat"><div class="lbl">${tr(`🍽️ משמרות`)}</div><div class="val">${hrs(shiftM)}<span style="font-size:13px;font-weight:500"> ${tr(`ש׳`)}</span></div></div>
+    <div class="stat"><div class="lbl">${tr(`💼 עסק`)}</div><div class="val">${hrs(bizM)}<span style="font-size:13px;font-weight:500"> ${tr(`ש׳`)}</span></div></div>`;
 
   renderNow();
   if(isPhone())return renderWeekPhone(wDone,wSch,goal,shiftM,bizM);
@@ -1392,10 +1417,10 @@ function renderNow(){
     const cur=list.find(e=>{const [s,en]=span(e);return s<=nm&&nm<en});
     const next=list.find(e=>toMin(e.start)>nm);
     let txt='';
-    if(cur)txt=`עכשיו: <b>${TYPES[cur.type].emoji} ${esc(cur.title)}</b> עד ${cur.end}`;
-    else if(next)txt=`הבא היום: <b>${TYPES[next.type].emoji} ${esc(next.title)}</b> ב-${next.start}`;
-    else txt=list.length?'סיימת להיום 🎉':'אין כלום ביומן היום. זמן טוב לאימון או לעסק?';
-    if(cur&&next&&next!==cur)txt+=` · אחר כך: ${esc(next.title)} ב-${next.start}`;
+    if(cur)txt=`${tr(`עכשיו:`)} <b>${TYPES[cur.type].emoji} ${esc(cur.title)}</b> ${tr(`עד`)} ${cur.end}`;
+    else if(next)txt=`${tr(`הבא היום:`)} <b>${TYPES[next.type].emoji} ${esc(next.title)}</b> ${tr(`ב-`)}${next.start}`;
+    else txt=list.length?tr('סיימת להיום 🎉'):tr('אין כלום ביומן היום. זמן טוב לאימון או לעסק?');
+    if(cur&&next&&next!==cur)txt+=` ${tr(`· אחר כך:`)} ${esc(next.title)} ${tr(`ב-`)}${next.start}`;
     $('now').innerHTML=`<div class="now">⏱️ <span>${txt}</span></div>`;
   }
 
@@ -1435,7 +1460,7 @@ function toggleDone(id){
   const it=f.item;
   if(it.type==='workout'&&(f.recurring?W().done[id]:it.done)){
     let c=0;for(let d=0;d<7;d++)items(d).forEach(e=>{if(e.type==='workout'&&e.done)c++});
-    toast(c>=state.settings.goal?'🔥 עמדת ביעד האימונים השבוע!':`💪 יפה! ${c}/${state.settings.goal} אימונים`);
+    toast(c>=state.settings.goal?tr('🔥 עמדת ביעד האימונים השבוע!'):`${tr(`💪 יפה!`)} ${c}/${state.settings.goal} ${TL('אימונים','workouts')}`);
   }
   save();render();
   const doneNow=f.recurring?!!W().done[id]:!!it.done;
@@ -1460,14 +1485,14 @@ function openEv(id,day){
   if(editing){
     const it=editing.item;fType=it.type;fDay=it.day;
     $('fTitle').value=it.title;$('fStart').value=it.start;$('fEnd').value=it.end;
-    $('evHead').textContent=editing.recurring?'עריכה (חוזר כל שבוע)':'עריכה';
+    $('evHead').textContent=editing.recurring?tr('עריכה (חוזר כל שבוע)'):tr('עריכה');
     $('repRow').style.display='none';$('editBtns').style.display='flex';
     $('skipEv').style.display=editing.recurring?'block':'none';
-    $('delEv').textContent=editing.recurring?'מחק מכל השבועות':'מחק';
+    $('delEv').textContent=editing.recurring?tr('מחק מכל השבועות'):tr('מחק');
   }else{
     fType='shift';fDay=day??Math.max(0,Math.min(6,todayIdx()));
     $('fTitle').value=TYPES.shift.def;$('fStart').value='17:00';$('fEnd').value='23:00';
-    $('fRep').checked=false;$('evHead').textContent='הוספה';
+    $('fRep').checked=false;$('evHead').textContent=tr('הוספה');
     $('repRow').style.display='flex';$('editBtns').style.display='none';
   }
   editWeek=wk();
@@ -1518,17 +1543,17 @@ $('impSetBtn').onclick=()=>{closeSet();if(typeof openImport==='function')openImp
 
 $('saveEv').onclick=()=>{
   const s=$('fStart').value,en=$('fEnd').value;
-  if(!s||!en){toast('צריך שעת התחלה וסיום');return}
+  if(!s||!en){toast(tr('צריך שעת התחלה וסיום'));return}
   const data={type:fType,day:fDay,start:s,end:en,title:$('fTitle').value.trim()||TYPES[fType].label,
     ...detailsOf({notes:$('fNotes').value,location:$('fLoc').value,phone:$('fPhone').value,link:$('fLink').value},true)};
   if($('fProt').checked)data.protected=true;
-  if(data.link&&!linkHref(data.link)){toast('הקישור לא נראה תקין');return}
+  if(data.link&&!linkHref(data.link)){toast(tr('הקישור לא נראה תקין'));return}
   for(const k of Object.keys(DETAIL_KEYS))if(!data[k])delete data[k];
   const recurring=editing?editing.recurring:$('fRep').checked;
   // one-time events go to the week of the chosen date (the date can be changed here)
   let k=wk();
   if(!recurring){
-    const dv=$('fDate').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(dv)){toast('צריך לבחור תאריך');return}
+    const dv=$('fDate').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(dv)){toast(tr('צריך לבחור תאריך'));return}
     const d=new Date(dv+'T00:00');k=dkey(weekStart(d));data.day=d.getDay();
   }
   if(editing){
@@ -1542,16 +1567,16 @@ $('saveEv').onclick=()=>{
   if(!recurring&&k!==wk()){curWS=new Date(k+'T00:00');pSel=null;curDate=new Date($('fDate').value+'T00:00')}
   render();
   const bad=conflictsOf(items(data.day,k));fDay=data.day;
-  if(bad.size)toast('⚠️ שים לב: יש התנגשות ביום '+DAYS[fDay]);
+  if(bad.size)toast(tr('⚠️ שים לב: יש התנגשות ביום ')+DAYS[fDay]);
 };
 $('delEv').onclick=()=>{
   if(!editing)return;
   if(editing.recurring)state.recurring=state.recurring.filter(r=>r!==editing.item);
   else W().events=W().events.filter(e=>e!==editing.item);
-  save();closeEv();render();toast('נמחק');
+  save();closeEv();render();toast(tr('נמחק'));
 };
 $('skipEv').onclick=()=>{
-  if(!editing)return;W().skip[editing.item.id]=true;save();closeEv();render();toast('בוטל לשבוע הזה בלבד');
+  if(!editing)return;W().skip[editing.item.id]=true;save();closeEv();render();toast(tr('בוטל לשבוע הזה בלבד'));
 };
 
 /* ---------- auto-schedule workouts ---------- */
@@ -1574,11 +1599,11 @@ function combos(arr,k){
 }
 $('autoW').onclick=()=>{
   const ti=todayIdx();
-  if(ti===7){toast('השבוע הזה כבר עבר');return}
+  if(ti===7){toast(tr('השבוע הזה כבר עבר'));return}
   const existing=new Set();let count=0;
   for(let d=0;d<7;d++)items(d).forEach(e=>{if(e.type==='workout'){existing.add(d);count++}});
   const need=state.settings.goal-count;
-  if(need<=0){toast('✅ כבר יש מספיק אימונים בשבוע הזה');return}
+  if(need<=0){toast(tr('✅ כבר יש מספיק אימונים בשבוע הזה'));return}
   const startD=ti<0?0:ti;
   const nowM=new Date().getHours()*60+new Date().getMinutes();
   const cand=[];
@@ -1588,7 +1613,7 @@ $('autoW').onclick=()=>{
     if(s===null)continue;
     cand.push({d,s});
   }
-  if(!cand.length){toast('לא מצאתי חלון פנוי. נסה להרחיב את השעות בהגדרות');return}
+  if(!cand.length){toast(tr('לא מצאתי חלון פנוי. נסה להרחיב את השעות בהגדרות'));return}
   const k=Math.min(need,cand.length);
   let best=null,bestScore=Infinity;
   combos(cand,k).forEach(c=>{
@@ -1599,10 +1624,10 @@ $('autoW').onclick=()=>{
     if(score<bestScore){bestScore=score;best=c}
   });
   const dur=state.settings.dur;
-  best.forEach(({d,s})=>W().events.push({id:uid(),type:'workout',day:d,start:toTime(s),end:toTime(s+dur),title:'אימון',done:false}));
+  best.forEach(({d,s})=>W().events.push({id:uid(),type:'workout',day:d,start:toTime(s),end:toTime(s+dur),title:tr('אימון'),done:false}));
   save();render();
   const names=best.map(x=>DAYS[x.d]).join(', ');
-  toast(k<need?`שובצו ${k} אימונים (${names}). לא היה מקום ליותר`:`💪 שובצו אימונים: ${names}`);
+  toast(k<need?`${tr(`שובצו`)} ${k} ${tr(`אימונים (`)}${names}${tr(`). לא היה מקום ליותר`)}`:`${tr(`💪 שובצו אימונים:`)} ${names}`);
 };
 
 /* ---------- copy last week ---------- */
@@ -1610,12 +1635,12 @@ $('copyW').onclick=()=>{
   const prevK=dkey(addDays(curWS,-7));
   const pw=state.weeks[prevK];
   const src=pw?pw.events.filter(e=>e.type==='shift'):[];
-  if(!src.length){toast('אין משמרות בשבוע שעבר להעתיק');return}
+  if(!src.length){toast(tr('אין משמרות בשבוע שעבר להעתיק'));return}
   const w=W();let n=0;
   src.forEach(e=>{
     if(!w.events.some(x=>x.type==='shift'&&x.day===e.day&&x.start===e.start)){w.events.push({...e,id:uid(),done:false});n++}
   });
-  save();render();toast(n?`הועתקו ${n} משמרות. עדכן מה שהשתנה`:'המשמרות כבר קיימות השבוע');
+  save();render();toast(n?`${tr(`הועתקו`)} ${n} ${tr(`משמרות. עדכן מה שהשתנה`)}`:tr('המשמרות כבר קיימות השבוע'));
 };
 
 /* ---------- week nav ---------- */
@@ -1649,6 +1674,8 @@ function paintMeChips(){
   document.querySelectorAll('#sAsst .chip').forEach(b=>b.classList.toggle('on',b.dataset.a===setTmp.asst));
 }
 let setTmp={};
+document.querySelectorAll('#sLang .chip').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
+$('sLang').onclick=e=>{const b=e.target.closest('[data-l]');if(!b||b.dataset.l===LANG)return;state.settings.lang=b.dataset.l;save();toast(b.dataset.l==='en'?'Switching to English…':'עובר לעברית…');setLang(b.dataset.l,700)};
 $('sGender').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;setTmp.gender=b.dataset.g;paintMeChips()};
 $('sAsst').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;setTmp.asst=b.dataset.a;paintMeChips()};
 $('redoOb').onclick=()=>{closeSet();openOnboarding(true)};
@@ -1675,18 +1702,18 @@ async function paintNotify(){
   const st=$('ntStatus'),tg=$('ntToggle'),ts=$('ntTest');if(!st)return;
   ts.style.display='none';tg.disabled=false;
   if(!pushSupported()){
-    st.textContent=isIOS()&&!isStandalone()?'באייפון ההתראות עובדות רק מהאייקון במסך הבית: ב-Safari לוחצים שיתוף ← "הוסף למסך הבית", ופותחים משם.':'הדפדפן הזה לא תומך בהתראות. נסה ב-Chrome או מהאייקון במסך הבית.';
-    tg.disabled=true;tg.textContent='התראות לא זמינות כאן';return;
+    st.textContent=isIOS()&&!isStandalone()?tr('באייפון ההתראות עובדות רק מהאייקון במסך הבית: ב-Safari לוחצים שיתוף ← "הוסף למסך הבית", ופותחים משם.'):tr('הדפדפן הזה לא תומך בהתראות. נסה ב-Chrome או מהאייקון במסך הבית.');
+    tg.disabled=true;tg.textContent=tr('התראות לא זמינות כאן');return;
   }
-  if(Notification.permission==='denied'){st.textContent='ההתראות חסומות בהגדרות של הטלפון או הדפדפן. צריך לאשר אותן שם לאתר הזה.';tg.textContent='הפעל התראות במכשיר הזה';return}
+  if(Notification.permission==='denied'){st.textContent=tr('ההתראות חסומות בהגדרות של הטלפון או הדפדפן. צריך לאשר אותן שם לאתר הזה.');tg.textContent=tr('הפעל התראות במכשיר הזה');return}
   const sub=await currentSub().catch(()=>null);
-  if(sub){st.textContent='✅ ההתראות פעילות במכשיר הזה.';tg.textContent='כבה התראות במכשיר הזה';ts.style.display=''}
-  else{st.textContent='התראה בטלפון לפני כל אירוע ובזמן של כל תזכורת, גם כשהאפליקציה סגורה.';tg.textContent='🔔 הפעל התראות במכשיר הזה'}
+  if(sub){st.textContent=tr('✅ ההתראות פעילות במכשיר הזה.');tg.textContent=tr('כבה התראות במכשיר הזה');ts.style.display=''}
+  else{st.textContent=tr('התראה בטלפון לפני כל אירוע ובזמן של כל תזכורת, גם כשהאפליקציה סגורה.');tg.textContent=tr('🔔 הפעל התראות במכשיר הזה')}
 }
 async function pushOn(){
-  if(!userId){toast('צריך להתחבר קודם');return}
+  if(!userId){toast(tr('צריך להתחבר קודם'));return}
   const perm=await Notification.requestPermission();
-  if(perm!=='granted'){toast('לא אישרת התראות. אפשר לאשר אחר כך בהגדרות של הטלפון.');return paintNotify()}
+  if(perm!=='granted'){toast(tr('לא אישרת התראות. אפשר לאשר אחר כך בהגדרות של הטלפון.'));return paintNotify()}
   const r=swReg||await navigator.serviceWorker.ready;
   const kr=await fetch(PUSH_URL()+'?key=1');const {publicKey}=await kr.json();
   if(!publicKey)throw new Error('no key');
@@ -1695,24 +1722,24 @@ async function pushOn(){
   const j=sub.toJSON();
   const {error}=await sb.from('push_subscriptions').upsert({endpoint:j.endpoint,user_id:userId,p256dh:j.keys.p256dh,auth:j.keys.auth});
   if(error)throw error;
-  toast('🔔 ההתראות הופעלו');if(typeof logEvent==='function')logEvent('notify_on');
+  toast(tr('🔔 ההתראות הופעלו'));if(typeof logEvent==='function')logEvent('notify_on');
 }
 async function pushOff(quiet){
   const sub=await currentSub().catch(()=>null);if(!sub)return;
   if(sb)await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);
-  await sub.unsubscribe();if(!quiet)toast('ההתראות כובו במכשיר הזה');
+  await sub.unsubscribe();if(!quiet)toast(tr('ההתראות כובו במכשיר הזה'));
 }
 $('ntToggle').onclick=async()=>{
   const b=$('ntToggle');b.disabled=true;
-  try{(await currentSub())?await pushOff():await pushOn()}catch(e){console.warn(e);toast('לא הצלחתי להפעיל התראות כרגע. נסה שוב.')}
+  try{(await currentSub())?await pushOff():await pushOn()}catch(e){console.warn(e);toast(tr('לא הצלחתי להפעיל התראות כרגע. נסה שוב.'))}
   b.disabled=false;paintNotify();
 };
 $('ntTest').onclick=async()=>{
-  const {data:{session}}=await sb.auth.getSession();if(!session){toast('צריך להתחבר קודם');return}
+  const {data:{session}}=await sb.auth.getSession();if(!session){toast(tr('צריך להתחבר קודם'));return}
   try{
     const r=await fetch(PUSH_URL()+'?test=1',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}'});
-    toast(r.ok?'שלחתי התראת ניסיון, היא תגיע תוך כמה שניות':'ההתראה לא נשלחה. כבה והפעל שוב את ההתראות.');
-  }catch(e){toast('ההתראה לא נשלחה, בדוק את החיבור לאינטרנט')}
+    toast(r.ok?tr('שלחתי התראת ניסיון, היא תגיע תוך כמה שניות'):tr('ההתראה לא נשלחה. כבה והפעל שוב את ההתראות.'));
+  }catch(e){toast(tr('ההתראה לא נשלחה, בדוק את החיבור לאינטרנט'))}
 };
 
 /* ---------- "did you finish?" notification: opening it with ?done=ID&date=YYYY-MM-DD marks the task done ---------- */
@@ -1723,8 +1750,8 @@ function handleDoneLink(){
   try{
     actLog=[];TOOLMAP.mark_done({id,date,done:true});
     const d=new Date(date+'T00:00');curWS=weekStart(d);pSel=null;render();
-    toast('✅ סומן כבוצע. כל הכבוד!');
-  }catch(e){console.warn(e);toast('לא מצאתי את המשימה הזאת ביומן')}
+    toast(tr('✅ סומן כבוצע. כל הכבוד!'));
+  }catch(e){console.warn(e);toast(tr('לא מצאתי את המשימה הזאת ביומן'))}
 }
 
 /* ---------- ask once (per user, per device) to allow notifications: new users after the questionnaire, existing users on their next visit ---------- */
@@ -1745,20 +1772,20 @@ function maybeAskNotify(after){
     try{localStorage.setItem(ntKey(),'1')}catch(e){}
     const card=$('ntAsk');
     card.innerHTML=mode==='ask'
-      ?`<div class="ntemo">🔔</div><h2>${g('רוצה','רוצה')} שאזכיר לך?</h2>
-        <p>נשלח לטלפון התראה לפני כל אירוע, ובשעה של כל תזכורת (כמו "💧 שתיית מים"), גם כשהאפליקציה סגורה.</p>
-        <div class="btns" style="flex-direction:column"><button class="btn main" id="ntYes">כן, ${g('תזכיר','תזכירי')} לי</button><button class="btn" id="ntNo">לא עכשיו</button></div>
-        <div class="hint" style="text-align:center;margin-top:10px">אפשר לשנות תמיד ב⚙️ הגדרות ← התראות</div>`
-      :`<div class="ntemo">🔔</div><h2>התראות באייפון</h2>
-        <p>כדי לקבל תזכורות לטלפון, צריך לפתוח את הלו״ז מהאייקון במסך הבית:</p>
-        <ol><li>ב-Safari ${g('לחץ','לחצי')} על כפתור השיתוף <b>⬆️</b></li><li>${g('בחר','בחרי')} <b>"הוסף למסך הבית"</b></li><li>${g('פתח','פתחי')} את הלו״ז מהאייקון החדש ו${g('אשר','אשרי')} התראות</li></ol>
-        <div class="btns"><button class="btn main" id="ntNo">הבנתי</button></div>`;
+      ?`<div class="ntemo">🔔</div><h2>${g(tr('רוצה'),tr('רוצה'))} ${tr(`שאזכיר לך?`)}</h2>
+        <p>${tr(`נשלח לטלפון התראה לפני כל אירוע, ובשעה של כל תזכורת (כמו "💧 שתיית מים"), גם כשהאפליקציה סגורה.`)}</p>
+        <div class="btns" style="flex-direction:column"><button class="btn main" id="ntYes">${tr(`כן,`)} ${g(tr('תזכיר'),tr('תזכירי'))} ${tr(`לי`)}</button><button class="btn" id="ntNo">${tr(`לא עכשיו`)}</button></div>
+        <div class="hint" style="text-align:center;margin-top:10px">${tr(`אפשר לשנות תמיד ב⚙️ הגדרות ← התראות`)}</div>`
+      :`<div class="ntemo">🔔</div><h2>${tr(`התראות באייפון`)}</h2>
+        <p>${tr(`כדי לקבל תזכורות לטלפון, צריך לפתוח את הלו״ז מהאייקון במסך הבית:`)}</p>
+        <ol><li>${tr(`ב-Safari`)} ${g(tr('לחץ'),tr('לחצי'))} ${tr(`על כפתור השיתוף`)} <b>⬆️</b></li><li>${g(tr('בחר'),tr('בחרי'))} <b>${tr(`"הוסף למסך הבית"`)}</b></li><li>${g(tr('פתח'),tr('פתחי'))} ${tr(`את הלו״ז מהאייקון החדש ו`)}${g(tr('אשר'),tr('אשרי'))} ${tr(`התראות`)}</li></ol>
+        <div class="btns"><button class="btn main" id="ntNo">${tr(`הבנתי`)}</button></div>`;
     $('ntOverlay').classList.add('open');
     const close=()=>{$('ntOverlay').classList.remove('open');done()};
     $('ntNo').onclick=close;
     if($('ntYes'))$('ntYes').onclick=async()=>{
       $('ntYes').disabled=true;
-      try{await pushOn()}catch(e){console.warn(e);toast('לא הצלחתי להפעיל התראות. אפשר לנסות שוב בהגדרות.')}
+      try{await pushOn()}catch(e){console.warn(e);toast(tr('לא הצלחתי להפעיל התראות. אפשר לנסות שוב בהגדרות.'))}
       close();
     };
   })();
@@ -1766,26 +1793,26 @@ function maybeAskNotify(after){
 
 /* ---------- delete account (required by the app stores) ---------- */
 $('delAcctBtn').onclick=async()=>{
-  if(!sb||!userId){toast('צריך להיות מחובר כדי למחוק חשבון');return}
-  if(!confirm('למחוק את החשבון לצמיתות?\n\nיימחקו החשבון, כל הלו״ז, השיחות עם העוזר וכל הפרטים שלך. אי אפשר לשחזר אותם.'))return;
-  const w=prompt('כדי לאשר, כתוב: מחק');
+  if(!sb||!userId){toast(tr('צריך להיות מחובר כדי למחוק חשבון'));return}
+  if(!confirm(tr('למחוק את החשבון לצמיתות?\n\nיימחקו החשבון, כל הלו״ז, השיחות עם העוזר וכל הפרטים שלך. אי אפשר לשחזר אותם.')))return;
+  const w=prompt(tr('כדי לאשר, כתוב: מחק'));
   if(w===null)return;
-  if(w.trim()!=='מחק'){toast('לא נמחק. צריך לכתוב בדיוק: מחק');return}
-  const b=$('delAcctBtn');b.disabled=true;b.textContent='מוחק…';
+  if(w.trim().toUpperCase()!==(LANG==='en'?'DELETE':'מחק')){toast(tr('לא נמחק. צריך לכתוב בדיוק: מחק'));return}
+  const b=$('delAcctBtn');b.disabled=true;b.textContent=tr('מוחק…');
   const {error}=await sb.rpc('delete_my_account');
-  b.disabled=false;b.textContent='🗑️ מחק את החשבון';
-  if(error){console.warn(error);toast('לא הצלחתי למחוק כרגע. נסה שוב, או כתוב לנו: raceora1@gmail.com');return}
+  b.disabled=false;b.textContent=tr('🗑️ מחק את החשבון');
+  if(error){console.warn(error);toast(tr('לא הצלחתי למחוק כרגע. נסה שוב, או כתוב לנו: raceora1@gmail.com'));return}
   try{localStorage.removeItem(KEY+':hasAccount');localStorage.removeItem(KEY+':lastLogin')}catch(e){}
   closeSet();
   await sb.auth.signOut({scope:'local'}).catch(()=>{});
-  toast('החשבון נמחק. תודה שהשתמשת בלו״ז שלי 💜');
+  toast(tr('החשבון נמחק. תודה שהשתמשת בלו״ז שלי 💜'));
 };
 $('saveUser').onclick=async()=>{
   const u=$('sUser').value.trim();
-  if(!USER_RE.test(u)){toast('שם משתמש: 3–20 תווים, אותיות, ספרות, _ או .');return}
+  if(!USER_RE.test(u)){toast(tr('שם משתמש: 3–20 תווים, אותיות, ספרות, _ או .'));return}
   const {error}=await sb.rpc('set_my_username',{p_username:u});
-  if(error){toast(/duplicate|unique/i.test(error.message)?'שם המשתמש תפוס, נסה אחר':'לא הצלחתי לשמור: '+error.message);return}
-  myUsername=u;toast('✅ שם המשתמש נשמר');
+  if(error){toast(/duplicate|unique/i.test(error.message)?tr('שם המשתמש תפוס, נסה אחר'):tr('לא הצלחתי לשמור: ')+error.message);return}
+  myUsername=u;toast(tr('✅ שם המשתמש נשמר'));
 };
 $('saveSet').onclick=()=>{
   state.profile=$('sProfile').value.trim().slice(0,2000);
@@ -1799,7 +1826,7 @@ $('saveSet').onclick=()=>{
   m.birth=$('sBirth').value||'';
   if(setTmp.gender)m.gender=setTmp.gender;
   m.asst=setTmp.asst||'m';m.asstName=$('sAsstName').value.trim().slice(0,20);
-  save();closeSet();render();renderChat();toast('נשמר');
+  save();closeSet();render();renderChat();toast(tr('נשמר'));
 };
 
 /* ---------- toast ---------- */
@@ -1820,8 +1847,8 @@ async function pushCloud(){
   try{
     const {error}=await sb.from('planners').upsert({user_id:userId,state:state,updated_at:new Date().toISOString()});
     if(error)throw error;
-    $('sync').textContent='☁️ נשמר בענן';
-  }catch(e){console.warn(e);$('sync').textContent='⚠️ לא נשמר בענן (נשמר במכשיר)'}
+    $('sync').textContent=tr('☁️ נשמר בענן');
+  }catch(e){console.warn(e);$('sync').textContent=tr('⚠️ לא נשמר בענן (נשמר במכשיר)')}
   writing=false;
   if(pending){pending=false;pushCloud()}
 }
@@ -1832,27 +1859,27 @@ function showAuth(mode){
 }
 function hideAuth(){document.body.classList.remove('locked');$('auth').classList.remove('open');$('aMsg').textContent=''}
 function authMsg(t,ok){const m=$('aMsg');m.textContent=t;m.className='authmsg'+(ok?' ok':'')}
-const AUTH_ERR={'Invalid login credentials':'האימייל או הסיסמה לא נכונים','Email not confirmed':'צריך לאשר את האימייל. בדוק את תיבת הדואר (גם בספאם)','User already registered':'כבר יש משתמש עם האימייל הזה. נסה להתחבר'};
-const authErr=e=>AUTH_ERR[e&&e.message]||(e&&e.message)||'משהו השתבש, נסה שוב';
+const AUTH_ERR={'Invalid login credentials':tr('האימייל או הסיסמה לא נכונים'),'Email not confirmed':tr('צריך לאשר את האימייל. בדוק את תיבת הדואר (גם בספאם)'),'User already registered':tr('כבר יש משתמש עם האימייל הזה. נסה להתחבר')};
+const authErr=e=>AUTH_ERR[e&&e.message]||(e&&e.message)||tr('משהו השתבש, נסה שוב');
 let recovering=/type=recovery/.test(location.hash),codeReset=false,myUsername='';
 async function onSignedIn(user,force){
   if(codeReset&&!force)return;
   if(recovering){showAuth('newpass');return}
   if(userId===user.id)return;
   userId=user.id;hideAuth();
-  $('sync').textContent='☁️ מסנכרן…';$('acctEmail').textContent=user.email||'';
+  $('sync').textContent=tr('☁️ מסנכרן…');$('acctEmail').textContent=user.email||'';
   sb.from('profiles').select('username').eq('user_id',userId).maybeSingle().then(({data})=>{
     myUsername=(data&&data.username)||'';$('sUser').value=myUsername;
-    $('sUser').placeholder=myUsername?'שם משתמש':'בחר שם משתמש להתחברות';
+    $('sUser').placeholder=myUsername?tr('שם משתמש'):tr('בחר שם משתמש להתחברות');
   });
   const {data,error}=await sb.from('planners').select('state').eq('user_id',userId).maybeSingle();
-  if(error){console.warn(error);$('sync').textContent='⚠️ לא הצלחתי לטעון מהענן';return}
+  if(error){console.warn(error);$('sync').textContent=tr('⚠️ לא הצלחתי לטעון מהענן');return}
   let owner=null;try{owner=localStorage.getItem(KEY+':owner')}catch(e){}
   if(data&&data.state&&Object.keys(data.state).length){state=normalize(data.state)}
   else{state=owner===userId?state:normalize(null);await pushCloud()}
   try{localStorage.setItem(KEY+':owner',userId);localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
   sampleFn={json:aiJson};
-  $('sync').textContent='☁️ מסונכרן · זמין מכל מכשיר';
+  $('sync').textContent=tr('☁️ מסונכרן · זמין מכל מכשיר');
   render();renderChat();
   handleDoneLink();
   if(typeof handleCoachLink==='function'){handleCoachLink();logOpenOnce()}
@@ -1860,7 +1887,7 @@ async function onSignedIn(user,force){
 }
 (async()=>{
   if(!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY||String(CFG.SUPABASE_URL).includes('YOUR-')){showAuth('setup');return}
-  if(!window.supabase){showAuth('login');setTimeout(()=>authMsg('לא הצלחתי לטעון את Supabase. בדוק את החיבור לאינטרנט ורענן.'),0);return}
+  if(!window.supabase){showAuth('login');setTimeout(()=>authMsg(tr('לא הצלחתי לטעון את Supabase. בדוק את החיבור לאינטרנט ורענן.')),0);return}
   // stay signed in: the session is kept on this device and renewed automatically, until "התנתקות"
   sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   // ask the browser not to clear the app's storage (Android/Chrome), so the sign-in is not lost
@@ -1885,7 +1912,7 @@ async function restoreSession(tries=0){
   let owner=null;try{owner=localStorage.getItem(KEY+':owner')}catch(e){}
   const offline=(res&&res.error)||navigator.onLine===false;
   if(owner&&offline&&tries<20){
-    hideAuth();$('sync').textContent='📴 אין חיבור. מציג את מה שנשמר במכשיר';
+    hideAuth();$('sync').textContent=tr('📴 אין חיבור. מציג את מה שנשמר במכשיר');
     setTimeout(()=>restoreSession(tries+1),tries<5?3000:15000);return;
   }
   showAuth('login');
@@ -1900,25 +1927,25 @@ const markAccount=()=>{try{localStorage.setItem(KEY+':hasAccount','1')}catch(e){
 const lastLogin=()=>{try{return localStorage.getItem(KEY+':lastLogin')||''}catch(e){return ''}};
 const setLastLogin=v=>{try{if(v)localStorage.setItem(KEY+':lastLogin',v)}catch(e){}};
 const inp=(id,type,ph,ac,extra='')=>`<input id="${id}" type="${type}" placeholder="${ph}" autocomplete="${ac}" ${extra}>`;
-const codeInp=()=>inp('aCode','text','קוד מהמייל','one-time-code','inputmode="numeric" maxlength="10" class="codeinp"');
-const TABS=m=>`<div class="authtabs"><button type="button" class="${m==='signup'?'on':''}" data-mode="signup">משתמש חדש</button><button type="button" class="${m==='login'?'on':''}" data-mode="login">יש לי חשבון</button></div>`;
+const codeInp=()=>inp('aCode','text',tr('קוד מהמייל'),'one-time-code','inputmode="numeric" maxlength="10" class="codeinp"');
+const TABS=m=>`<div class="authtabs"><button type="button" class="${m==='signup'?'on':''}" data-mode="signup">${tr(`משתמש חדש`)}</button><button type="button" class="${m==='login'?'on':''}" data-mode="login">${tr(`יש לי חשבון`)}</button></div>`;
 const AUTH_VIEWS={
-  signup:{sub:'צור חשבון בחינם, והלו״ז שלך יישמר ויסונכרן בין כל המכשירים',btn:'יצירת חשבון',html:()=>TABS('signup')+
-    inp('aUser','text','שם משתמש (3–20 תווים)','username','autocapitalize="off" spellcheck="false"')+'<div class="fieldnote" id="userNote"></div>'+
-    inp('aEmail','email','אימייל (לשחזור סיסמה)','email')+inp('aPass','password','סיסמה (6 תווים לפחות)','new-password')+inp('aPass2','password','אימות סיסמה','new-password')},
-  login:{sub:'ברוך שובך! התחבר לחשבון שלך',btn:'התחברות',html:()=>TABS('login')+
-    inp('aId','text','שם משתמש או אימייל','username',`autocapitalize="off" spellcheck="false" value="${esc(lastLogin())}"`)+inp('aPass','password','סיסמה','current-password')+
-    '<button type="button" class="linkbtn" data-mode="forgot">שכחתי סיסמה</button>'},
-  verify:{sub:'',btn:CODES?'אישור':'אישרתי, להתחברות',html:()=>(CODES
-    ?`<p class="authnote">שלחנו קוד אימות ל-<b>${esc(authEmail)}</b>. הזן אותו כאן כדי להפעיל את החשבון.</p>`+codeInp()
-    :`<p class="authnote">✉️ שלחנו מייל ל-<b>${esc(authEmail)}</b>.<br>לחץ על הקישור שבמייל כדי להפעיל את החשבון, והוא יחזיר אותך לכאן מחובר.<br><span style="color:var(--muted);font-size:13px">לא רואה את המייל? בדוק בספאם.</span></p>`)+
-    '<button type="button" class="linkbtn" id="aResend">לא קיבלתי, שלח שוב</button>'},
-  forgot:{sub:'נשלח לאימייל שלך קישור לאיפוס הסיסמה',btn:'שלח לי קוד',html:()=>inp('aEmail','email','האימייל של החשבון','email')+
-    '<button type="button" class="linkbtn" data-mode="login">חזרה להתחברות</button>'},
-  reset:{sub:'',btn:'שמור סיסמה חדשה',html:()=>`<p class="authnote">שלחנו קוד ל-<b>${esc(authEmail)}</b>. הזן אותו ובחר סיסמה חדשה.</p>`+codeInp()+
-    inp('aPass','password','סיסמה חדשה (6 תווים לפחות)','new-password')+inp('aPass2','password','אימות סיסמה','new-password')+
-    '<button type="button" class="linkbtn" id="aResend">לא קיבלתי, שלח שוב</button>'},
-  newpass:{sub:'בחר סיסמה חדשה לחשבון שלך',btn:'שמור סיסמה חדשה',html:()=>inp('aPass','password','סיסמה חדשה (6 תווים לפחות)','new-password')+inp('aPass2','password','אימות סיסמה','new-password')},
+  signup:{sub:tr('צור חשבון בחינם, והלו״ז שלך יישמר ויסונכרן בין כל המכשירים'),btn:tr('יצירת חשבון'),html:()=>TABS('signup')+
+    inp('aUser','text',tr('שם משתמש (3–20 תווים)'),'username','autocapitalize="off" spellcheck="false"')+'<div class="fieldnote" id="userNote"></div>'+
+    inp('aEmail','email',tr('אימייל (לשחזור סיסמה)'),'email')+inp('aPass','password',tr('סיסמה (6 תווים לפחות)'),'new-password')+inp('aPass2','password',tr('אימות סיסמה'),'new-password')},
+  login:{sub:tr('ברוך שובך! התחבר לחשבון שלך'),btn:tr('התחברות'),html:()=>TABS('login')+
+    inp('aId','text',tr('שם משתמש או אימייל'),'username',`autocapitalize="off" spellcheck="false" value="${esc(lastLogin())}"`)+inp('aPass','password',tr('סיסמה'),'current-password')+
+    tr('<button type="button" class="linkbtn" data-mode="forgot">שכחתי סיסמה</button>')},
+  verify:{sub:'',btn:CODES?tr('אישור'):tr('אישרתי, להתחברות'),html:()=>(CODES
+    ?`<p class="authnote">${tr(`שלחנו קוד אימות ל-`)}<b>${esc(authEmail)}</b>${tr(`. הזן אותו כאן כדי להפעיל את החשבון.`)}</p>`+codeInp()
+    :`<p class="authnote">${tr(`✉️ שלחנו מייל ל-`)}<b>${esc(authEmail)}</b>.<br>${tr(`לחץ על הקישור שבמייל כדי להפעיל את החשבון, והוא יחזיר אותך לכאן מחובר.`)}<br><span style="color:var(--muted);font-size:13px">${tr(`לא רואה את המייל? בדוק בספאם.`)}</span></p>`)+
+    tr('<button type="button" class="linkbtn" id="aResend">לא קיבלתי, שלח שוב</button>')},
+  forgot:{sub:tr('נשלח לאימייל שלך קישור לאיפוס הסיסמה'),btn:tr('שלח לי קוד'),html:()=>inp('aEmail','email',tr('האימייל של החשבון'),'email')+
+    tr('<button type="button" class="linkbtn" data-mode="login">חזרה להתחברות</button>')},
+  reset:{sub:'',btn:tr('שמור סיסמה חדשה'),html:()=>`<p class="authnote">${tr(`שלחנו קוד ל-`)}<b>${esc(authEmail)}</b>${tr(`. הזן אותו ובחר סיסמה חדשה.`)}</p>`+codeInp()+
+    inp('aPass','password',tr('סיסמה חדשה (6 תווים לפחות)'),'new-password')+inp('aPass2','password',tr('אימות סיסמה'),'new-password')+
+    tr('<button type="button" class="linkbtn" id="aResend">לא קיבלתי, שלח שוב</button>')},
+  newpass:{sub:tr('בחר סיסמה חדשה לחשבון שלך'),btn:tr('שמור סיסמה חדשה'),html:()=>inp('aPass','password',tr('סיסמה חדשה (6 תווים לפחות)'),'new-password')+inp('aPass2','password',tr('אימות סיסמה'),'new-password')},
 };
 // 👁️ next to every password field: tap to show / hide what you typed
 const EYE_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -1929,9 +1956,9 @@ function addPasswordEyes(root){
     const w=document.createElement('div');w.className='pwwrap';
     inp.parentNode.insertBefore(w,inp);w.appendChild(inp);
     const b=document.createElement('button');b.type='button';b.className='pweye';b.innerHTML=EYE_ON;
-    b.setAttribute('aria-label','הצג סיסמה');b.title='הצג סיסמה';
+    b.setAttribute('aria-label',tr('הצג סיסמה'));b.title=tr('הצג סיסמה');
     b.onclick=()=>{const show=inp.type==='password';inp.type=show?'text':'password';b.innerHTML=show?EYE_OFF:EYE_ON;
-      b.setAttribute('aria-label',show?'הסתר סיסמה':'הצג סיסמה');b.title=b.getAttribute('aria-label');inp.focus()};
+      b.setAttribute('aria-label',show?tr('הסתר סיסמה'):tr('הצג סיסמה'));b.title=b.getAttribute('aria-label');inp.focus()};
     w.appendChild(b);
   });
 }
@@ -1939,7 +1966,7 @@ function setAuthMode(m){
   authMode=m;const v=AUTH_VIEWS[m];
   $('authForm').innerHTML=v.html()+`<button type="submit" class="btn main" id="aSubmit">${v.btn}</button>`;
   addPasswordEyes($('authForm'));
-  $('authSub').textContent=v.sub||(m==='verify'?'כמעט סיימנו!':'איפוס סיסמה');
+  $('authSub').textContent=v.sub||(m==='verify'?tr('כמעט סיימנו!'):tr('איפוס סיסמה'));
   authMsg('');
   const first=$('authForm').querySelector('input');if(first&&matchMedia('(hover:hover)').matches)first.focus();
 }
@@ -1951,13 +1978,13 @@ $('authForm').addEventListener('input',e=>{
   if(e.target.id!=='aUser')return;
   const u=e.target.value.trim(),note=$('userNote');clearTimeout(userCheckT);
   if(!u){note.textContent='';return}
-  if(!USER_RE.test(u)){note.textContent='3–20 תווים: אותיות, ספרות, _ או .';note.className='fieldnote bad';return}
-  note.textContent='בודק…';note.className='fieldnote';
+  if(!USER_RE.test(u)){note.textContent=tr('3–20 תווים: אותיות, ספרות, _ או .');note.className='fieldnote bad';return}
+  note.textContent=tr('בודק…');note.className='fieldnote';
   userCheckT=setTimeout(async()=>{
     const {data,error}=await sb.rpc('username_available',{p_username:u});
     if($('aUser')&&$('aUser').value.trim()!==u)return;
     if(error){note.textContent='';return}
-    note.textContent=data?'✓ שם המשתמש פנוי':'✗ שם המשתמש תפוס';note.className='fieldnote '+(data?'good':'bad');
+    note.textContent=data?tr('✓ שם המשתמש פנוי'):tr('✗ שם המשתמש תפוס');note.className='fieldnote '+(data?'good':'bad');
   },400);
 });
 async function resendCode(){
@@ -1965,16 +1992,16 @@ async function resendCode(){
   const {error}=authMode==='verify'
     ?await sb.auth.resend({type:'signup',email:authEmail})
     :await sb.auth.resetPasswordForEmail(authEmail,{redirectTo:location.origin+location.pathname});
-  authMsg(error?authErr(error):'✉️ שלחנו קוד חדש',!error);
+  authMsg(error?authErr(error):tr('✉️ שלחנו קוד חדש'),!error);
 }
 const val=id=>($(id)?$(id).value.trim():'');
 const passOk=()=>{
   const p=$('aPass').value;
-  if(p.length<6){authMsg('הסיסמה צריכה להיות לפחות 6 תווים');return null}
-  if(p!==$('aPass2').value){authMsg('הסיסמאות לא זהות');return null}
+  if(p.length<6){authMsg(tr('הסיסמה צריכה להיות לפחות 6 תווים'));return null}
+  if(p!==$('aPass2').value){authMsg(tr('הסיסמאות לא זהות'));return null}
   return p;
 };
-const codeOk=()=>{const c=val('aCode').replace(/\D/g,'');if(c.length<6){authMsg('הקוד צריך להיות לפחות 6 ספרות');return null}return c};
+const codeOk=()=>{const c=val('aCode').replace(/\D/g,'');if(c.length<6){authMsg(tr('הקוד צריך להיות לפחות 6 ספרות'));return null}return c};
 $('authForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!sb)return;
   const btn=$('aSubmit');btn.disabled=true;
@@ -1984,68 +2011,68 @@ $('authForm').addEventListener('submit',async e=>{
 const AUTH_SUBMIT={
   async signup(){
     const u=val('aUser'),email=val('aEmail');
-    if(!USER_RE.test(u)){authMsg('שם משתמש: 3–20 תווים, אותיות, ספרות, _ או .');return}
-    if(!/^\S+@\S+\.\S+$/.test(email)){authMsg('צריך אימייל תקין, כדי שתוכל לשחזר סיסמה');return}
+    if(!USER_RE.test(u)){authMsg(tr('שם משתמש: 3–20 תווים, אותיות, ספרות, _ או .'));return}
+    if(!/^\S+@\S+\.\S+$/.test(email)){authMsg(tr('צריך אימייל תקין, כדי שתוכל לשחזר סיסמה'));return}
     const p=passOk();if(!p)return;
-    authMsg('יוצר חשבון…',true);
+    authMsg(tr('יוצר חשבון…'),true);
     const av=await sb.rpc('username_available',{p_username:u});
-    if(!av.error&&av.data===false){authMsg('שם המשתמש תפוס, בחר שם אחר');return}
+    if(!av.error&&av.data===false){authMsg(tr('שם המשתמש תפוס, בחר שם אחר'));return}
     const {data,error}=await sb.auth.signUp({email,password:p,options:{data:{username:u},emailRedirectTo:location.origin+location.pathname}});
     if(error){
-      if(/already registered/i.test(error.message)){setAuthMode('login');authMsg('כבר יש חשבון עם האימייל הזה. התחבר, או לחץ ״שכחתי סיסמה״.',true)}
-      else if(/database error/i.test(error.message))authMsg('שם המשתמש תפוס, בחר שם אחר');
+      if(/already registered/i.test(error.message)){setAuthMode('login');authMsg(tr('כבר יש חשבון עם האימייל הזה. התחבר, או לחץ ״שכחתי סיסמה״.'),true)}
+      else if(/database error/i.test(error.message))authMsg(tr('שם המשתמש תפוס, בחר שם אחר'));
       else authMsg(authErr(error));
       return;
     }
     markAccount();setLastLogin(u);
     if(data.session)return; // confirmation is off: signed in already
-    if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){setAuthMode('login');authMsg('כבר יש חשבון עם האימייל הזה. התחבר, או לחץ ״שכחתי סיסמה״.',true);return}
+    if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){setAuthMode('login');authMsg(tr('כבר יש חשבון עם האימייל הזה. התחבר, או לחץ ״שכחתי סיסמה״.'),true);return}
     authEmail=email;setAuthMode('verify');
   },
   async login(){
     const id=val('aId'),pass=$('aPass').value;
-    if(!id||!pass){authMsg('צריך שם משתמש (או אימייל) וסיסמה');return}
-    authMsg('מתחבר…',true);
+    if(!id||!pass){authMsg(tr('צריך שם משתמש (או אימייל) וסיסמה'));return}
+    authMsg(tr('מתחבר…'),true);
     let email=id;
     if(!id.includes('@')){
       const {data,error}=await sb.rpc('email_for_login',{p_username:id,p_password:pass});
-      if(error||!data){authMsg('שם המשתמש או הסיסמה לא נכונים. אין לך חשבון? עבור ל״משתמש חדש״.');return}
+      if(error||!data){authMsg(tr('שם המשתמש או הסיסמה לא נכונים. אין לך חשבון? עבור ל״משתמש חדש״.'));return}
       email=data;
     }
     const {error}=await sb.auth.signInWithPassword({email,password:pass});
     if(error){
-      if(error.message==='Email not confirmed'){authEmail=email;await sb.auth.resend({type:'signup',email});setAuthMode('verify');authMsg('החשבון עוד לא אושר. שלחנו לך קוד חדש.',true);return}
-      authMsg(error.message==='Invalid login credentials'?'שם המשתמש או הסיסמה לא נכונים. אין לך חשבון? עבור ל״משתמש חדש״.':authErr(error));
+      if(error.message==='Email not confirmed'){authEmail=email;await sb.auth.resend({type:'signup',email});setAuthMode('verify');authMsg(tr('החשבון עוד לא אושר. שלחנו לך קוד חדש.'),true);return}
+      authMsg(error.message==='Invalid login credentials'?tr('שם המשתמש או הסיסמה לא נכונים. אין לך חשבון? עבור ל״משתמש חדש״.'):authErr(error));
       return;
     }
     markAccount();setLastLogin(id);
   },
   async verify(){
-    if(!CODES){setAuthMode('login');authMsg('אחרי שאישרת את המייל, התחבר עם שם המשתמש והסיסמה.',true);return}
+    if(!CODES){setAuthMode('login');authMsg(tr('אחרי שאישרת את המייל, התחבר עם שם המשתמש והסיסמה.'),true);return}
     const c=codeOk();if(!c)return;
-    authMsg('מאמת…',true);
+    authMsg(tr('מאמת…'),true);
     const {error}=await sb.auth.verifyOtp({email:authEmail,token:c,type:'email'});
-    if(error)authMsg(/expired|invalid/i.test(error.message)?'הקוד שגוי או שפג תוקפו. נסה שוב או בקש קוד חדש.':authErr(error));
+    if(error)authMsg(/expired|invalid/i.test(error.message)?tr('הקוד שגוי או שפג תוקפו. נסה שוב או בקש קוד חדש.'):authErr(error));
   },
   async forgot(){
     const email=val('aEmail');
-    if(!/^\S+@\S+\.\S+$/.test(email)){authMsg('צריך אימייל תקין');return}
-    authMsg('שולח…',true);
+    if(!/^\S+@\S+\.\S+$/.test(email)){authMsg(tr('צריך אימייל תקין'));return}
+    authMsg(tr('שולח…'),true);
     const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
     if(error){authMsg(authErr(error));return}
     authEmail=email;
-    if(CODES){setAuthMode('reset');authMsg('✉️ אם יש חשבון עם האימייל הזה, הקוד בדרך (בדוק גם בספאם).',true)}
-    else authMsg('✉️ אם יש חשבון עם האימייל הזה, שלחנו אליו קישור לאיפוס הסיסמה. לחץ עליו, והוא יחזיר אותך לכאן לבחירת סיסמה חדשה.',true);
+    if(CODES){setAuthMode('reset');authMsg(tr('✉️ אם יש חשבון עם האימייל הזה, הקוד בדרך (בדוק גם בספאם).'),true)}
+    else authMsg(tr('✉️ אם יש חשבון עם האימייל הזה, שלחנו אליו קישור לאיפוס הסיסמה. לחץ עליו, והוא יחזיר אותך לכאן לבחירת סיסמה חדשה.'),true);
   },
   async reset(){
     const c=codeOk();if(!c)return;const p=passOk();if(!p)return;
-    authMsg('מאמת…',true);
+    authMsg(tr('מאמת…'),true);
     codeReset=true;
     const v=await sb.auth.verifyOtp({email:authEmail,token:c,type:'recovery'});
-    if(v.error){codeReset=false;authMsg(/expired|invalid/i.test(v.error.message)?'הקוד שגוי או שפג תוקפו. נסה שוב או בקש קוד חדש.':authErr(v.error));return}
+    if(v.error){codeReset=false;authMsg(/expired|invalid/i.test(v.error.message)?tr('הקוד שגוי או שפג תוקפו. נסה שוב או בקש קוד חדש.'):authErr(v.error));return}
     const u=await sb.auth.updateUser({password:p});
     if(u.error){codeReset=false;authMsg(authErr(u.error));return}
-    markAccount();toast('✅ הסיסמה עודכנה');
+    markAccount();toast(tr('✅ הסיסמה עודכנה'));
     const {data:{session}}=await sb.auth.getSession();if(session)onSignedIn(session.user,true);
     setTimeout(()=>{codeReset=false},5000); // ignore the late PASSWORD_RECOVERY event
   },
@@ -2053,7 +2080,7 @@ const AUTH_SUBMIT={
     const p=passOk();if(!p)return;
     const u=await sb.auth.updateUser({password:p});
     if(u.error){authMsg(authErr(u.error));return}
-    recovering=false;history.replaceState(null,'',location.pathname);toast('✅ הסיסמה עודכנה');
+    recovering=false;history.replaceState(null,'',location.pathname);toast(tr('✅ הסיסמה עודכנה'));
     const {data:{session}}=await sb.auth.getSession();if(session)onSignedIn(session.user);
   },
 };
@@ -2115,7 +2142,7 @@ async function aiJson(input,opts={}){
   r=parseAi(t);if(r!==undefined)return r;
   if(opts.plainFallback){
     // last resort: a plain sentence that says what was unclear, instead of a generic error
-    t=await aiCall([...merged,{role:'user',content:'Do NOT answer in JSON now. In 1-3 short Hebrew sentences of plain text, say briefly which part of the last message you could not handle or did not understand, and ask ONE specific question (or suggest a simpler way to phrase it) so you can do it next time. No calendar changes were made.'}],{...opts,max_tokens:400});
+    t=await aiCall([...merged,{role:'user',content:'Do NOT answer in JSON now. In 1-3 short '+(LANG==='en'?'English':'Hebrew')+' sentences of plain text, say briefly which part of the last message you could not handle or did not understand, and ask ONE specific question (or suggest a simpler way to phrase it) so you can do it next time. No calendar changes were made.'}],{...opts,max_tokens:400});
     t=String(t||'').replace(/^\s*```\w*\s*|\s*```\s*$/g,'').trim();
     if(t&&!/^\s*[{[]/.test(t))return {reply:t,actions:[]};
   }
@@ -2181,12 +2208,12 @@ const TOOLS=[
     if(days&&days.length){
       const k0=dkey(weekStart(new Date()));
       for(const day of days)state.recurring.push({id:'r-'+uid(),type,title,day,start:normT(start),end:normT(end),from:recFrom(a),...detailsOf(a),...flagsOf(a)});
-      actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${days.length===7?'כל יום':days.map(d=>DSHORT[d]).join(',')} ${normT(start)}-${normT(end)} · כל שבוע`);
+      actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${days.length===7?tr('כל יום'):days.map(d=>DSHORT[d]).join(',')} ${normT(start)}-${normT(end)} ${tr(`· כל שבוע`)}`);
       save();render();return {ok:true,conflicts:days.flatMap(d=>items(d,k0).filter(e=>e.title===title).flatMap(e=>conflictsWith(e.id,k0,d)))};
     }
     const {k,day}=locate(a.date);const data={type,title,day,start:normT(start),end:normT(end),...detailsOf(a),...flagsOf(a)};let id;
     if(repeat_weekly){id='r-'+uid();state.recurring.push({id,...data,from:recFrom(a)})}else{id=uid();W(k).events.push({id,done:false,...data})}
-    actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${DAYS[day]} ${trange(data.start,data.end)}${repeat_weekly?' · כל שבוע':''}`);
+    actLog.push(`➕ ${TYPES[type].emoji} ${title} · ${DAYS[day]} ${trange(data.start,data.end)}${repeat_weekly?tr(' · כל שבוע'):''}`);
     save();render();return {ok:true,id,conflicts:conflictsWith(id,k,day)};
   }},
  {name:'update_event',description:'Move or edit an event. Give the id and the date it currently occurs on. For a weekly-repeating event, by default only that one week changes (apply_to_all_weeks=true changes the template).',
@@ -2202,7 +2229,7 @@ const TOOLS=[
       const f=findEventWeek(id);if(!f)throw new Error('event not found');
       before={...f.e};f.w.events=f.w.events.filter(x=>x!==f.e);
       const {done,...rest}=f.e;after={...rest,...patch,day:tgt.day,id:'r-'+uid(),from:recFrom({...a,from_date:a.from_date||new_date||date})};state.recurring.push(after);nid=after.id;
-      actLog.push(`🔁 ${TYPES[after.type].emoji} ${after.title}: מעכשיו כל ${DAYS[after.day]} ${trange(after.start,after.end)}`);
+      actLog.push(`🔁 ${TYPES[after.type].emoji} ${after.title}${tr(`: מעכשיו כל`)} ${DAYS[after.day]} ${trange(after.start,after.end)}`);
       save();render();return {ok:true,id:nid,conflicts:conflictsWith(nid,tgt.k,tgt.day)};
     }
     if(r){
@@ -2223,14 +2250,14 @@ const TOOLS=[
     const {k}=locate(date);const r=state.recurring.find(x=>x.id===id);let t;
     if(r){t=r.title;if(apply_to_all_weeks)state.recurring=state.recurring.filter(x=>x!==r);else W(k).skip[id]=true}
     else{const f=findEventWeek(id);if(!f)throw new Error('event not found');t=f.e.title;f.w.events=f.w.events.filter(x=>x!==f.e)}
-    actLog.push(`🗑️ ${t}${r&&!apply_to_all_weeks?' (רק השבוע)':''}`);save();render();return {ok:true};
+    actLog.push(`🗑️ ${t}${r&&!apply_to_all_weeks?tr(' (רק השבוע)'):''}`);save();render();return {ok:true};
   }},
  {name:'mark_done',description:'Mark an event occurrence done or not done (e.g. user says he finished a workout).',
   inputSchema:{type:'object',properties:{id:{type:'string'},date:{type:'string'},done:{type:'boolean'}},required:['id','date','done']},
   execute:({id,date,done})=>{
     const {k}=locate(date);const r=state.recurring.find(x=>x.id===id);
     if(r)W(k).done[id]=done;else{const f=findEventWeek(id);if(!f)throw new Error('event not found');f.e.done=done}
-    actLog.push(done?'✅ סומן כבוצע':'↩️ סומן כלא בוצע');save();render();return {ok:true};
+    actLog.push(done?tr('✅ סומן כבוצע'):tr('↩️ סומן כלא בוצע'));save();render();return {ok:true};
   }}
 ];
 
@@ -2294,6 +2321,7 @@ function identityText(){
   return L.join('\n');
 }
 function profileText(){return state.profile&&state.profile.trim()?state.profile.trim():'(empty: you know nothing about this user yet)'}
+const EN_AI="\n\nLANGUAGE (this overrides the Hebrew wording above): the user has the app in ENGLISH. Write \"reply\", \"tip\", \"memory\" and every new event title in natural English, even when they write in Hebrew. Ignore the Hebrew grammatical-gender rules.";
 function instructions(){
   const n=new Date();const st=state.settings;
   return `You are the personal scheduling assistant and time coach inside the user's planner app. They write in Hebrew (often messy, voice-to-text style). Your job: (1) turn what they write into concrete calendar changes, (2) get to know them personally over time, (3) help them use their time better.
@@ -2382,7 +2410,7 @@ Action shapes:
 {"op":"delete","id":"<id>","date":"YYYY-MM-DD","apply_to_all_weeks":false}
 {"op":"done","id":"<id>","date":"YYYY-MM-DD","done":true}
 Use "actions":[] when they are just asking a question or chatting.
-Or, when you first need other dates: {"lookup":{"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}}`;
+Or, when you first need other dates: {"lookup":{"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}}${LANG==='en'?EN_AI:''}`;
 }
 let sampleFn=null,busy=false,undoSnap=null,tipsBusy=false;
 let tipsOpen=null;
@@ -2394,18 +2422,18 @@ function renderTips(){
   if(!tipsIsOpen()){
     const first=cur&&t.items&&t.items[0];
     const cnt=cur&&t.items?t.items.length:0;
-    $('tipsCard').innerHTML=`<button class="tipsmini" id="tipsOpenBtn"><em>💡</em><span><b>טיפים בשבילך${cnt?` <small>${cnt}</small>`:''}</b><s>${first?esc(first.title):'טיפים אישיים לשבוע הזה, לפי הלו"ז שלך'}</s></span><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></i></button>`;
+    $('tipsCard').innerHTML=`<button class="tipsmini" id="tipsOpenBtn"><em>💡</em><span><b>${tr(`טיפים בשבילך`)}${cnt?` <small>${cnt}</small>`:''}</b><s>${first?esc(first.title):tr('טיפים אישיים לשבוע הזה, לפי הלו"ז שלך')}</s></span><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></i></button>`;
     return;
   }
   let body;
-  if(tipsBusy)body=`<div class="tipsempty typing">מנתח את ההרגלים שלך ומכין טיפים…</div>`;
+  if(tipsBusy)body=`<div class="tipsempty typing">${tr(`מנתח את ההרגלים שלך ומכין טיפים…`)}</div>`;
   else if(cur&&t.items&&t.items.length)body=`<div class="tips">${t.items.map(x=>`<div class="tip"><b>${esc(x.title||'')}</b><span>${md(x.body||'')}</span></div>`).join('')}</div>`;
-  else body=`<div class="tipsempty">טיפים אישיים לשבוע הזה, לפי הלו"ז שלך וההרגלים שלך.</div>`;
-  $('tipsCard').innerHTML=`<div class="tipscard"><div class="tipshead"><span>💡 טיפים בשבילך</span><div class="tipsbtns"><button class="pill" id="tipsBtn" ${tipsBusy?'disabled':''}>${cur?'🔄 רענן':'✨ תן לי טיפים'}</button><button class="tipsx" id="tipsClose" title="סגור"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div></div>${body}</div>`;
+  else body=`<div class="tipsempty">${tr(`טיפים אישיים לשבוע הזה, לפי הלו"ז שלך וההרגלים שלך.`)}</div>`;
+  $('tipsCard').innerHTML=`<div class="tipscard"><div class="tipshead"><span>${tr(`💡 טיפים בשבילך`)}</span><div class="tipsbtns"><button class="pill" id="tipsBtn" ${tipsBusy?'disabled':''}>${cur?tr('🔄 רענן'):tr('✨ תן לי טיפים')}</button><button class="tipsx" id="tipsClose" title="${tr(`סגור`)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div></div>${body}</div>`;
 }
 async function getTips(){
   if(tipsBusy)return;
-  if(!sampleFn){toast('צריך להתחבר כדי לקבל טיפים');return}
+  if(!sampleFn){toast(tr('צריך להתחבר כדי לקבל טיפים'));return}
   tipsBusy=true;renderTips();
   const n=new Date();const lines=[];
   for(let d=0;d<7;d++){const dt=addDays(curWS,d);const l=items(d);lines.push(`${dkey(dt)} (${DAYS[d]}): `+(l.length?l.map(e=>`${e.type} "${e.title}" ${e.start}-${e.end}${e.done?' (done)':''}`).join(' | '):'free'))}
@@ -2426,7 +2454,7 @@ Workout goal: ${state.settings.goal}x/week.
 SIGNALS FROM THEIR REAL BEHAVIOR:
 ${typeof coachSignals==='function'?coachSignals():''}
 
-Write exactly 3 tips in Hebrew that would make THIS week more effective for them. Every tip MUST follow these rules (from behavior-change research):
+Write exactly 3 tips in ${LANG==='en'?'English':'Hebrew'} that would make THIS week more effective for them. Every tip MUST follow these rules (from behavior-change research):
 1. Built on a real signal above or a real item in their week (mention the actual day/time/task), never generic advice ("use Pomodoro").
 2. ONE small action with a day and time ("ביום שלישי ב-9:00, 15 דקות ל..."), not a principle.
 3. Something they can do right away; prefer a step the assistant can put in the calendar.
@@ -2439,8 +2467,8 @@ Reply with ONLY JSON: {"tips":[{"title":"2-5 words","body":"1-2 short sentences"
     const res=await sampleFn.json(prompt,{cache:false,modelTier:'default',kind:'tips'});
     const itemsT=(res&&Array.isArray(res.tips)?res.tips:[]).slice(0,3).map(x=>({title:String(x.title||''),body:String(x.body||'')}));
     if(itemsT.length){state.tips={week:wk(),items:itemsT,at:Date.now()};save()}
-    else toast('לא הצלחתי להכין טיפים, נסה שוב');
-  }catch(e){toast(e&&e.code==='rate_limited'?'יותר מדי בקשות, נסה עוד דקה':'לא הצלחתי להכין טיפים, נסה שוב')}
+    else toast(tr('לא הצלחתי להכין טיפים, נסה שוב'));
+  }catch(e){toast(e&&e.code==='rate_limited'?tr('יותר מדי בקשות, נסה עוד דקה'):tr('לא הצלחתי להכין טיפים, נסה שוב'))}
   tipsBusy=false;renderTips();
 }
 document.addEventListener('click',e=>{
@@ -2449,7 +2477,7 @@ document.addEventListener('click',e=>{
   else if(e.target.closest('#tipsOpenBtn'))setTipsOpen(true);
 });
 if(!state.chat)state.chat=[];
-const SUGS=['💡 איך לנצל את השבוע טוב יותר?','מה יש לי היום?','תכניס לי את האימונים של השבוע','מחר משמרת 17:00–23:00','צריך 3 שעות לעסק השבוע','התאמנתי היום ✅','תסדר לי את השבוע הבא'];
+const SUGS=[tr('💡 איך לנצל את השבוע טוב יותר?'),tr('מה יש לי היום?'),tr('תכניס לי את האימונים של השבוע'),tr('מחר משמרת 17:00–23:00'),tr('צריך 3 שעות לעסק השבוע'),tr('התאמנתי היום ✅'),tr('תסדר לי את השבוע הבא')];
 
 // numbered options written in one paragraph ("... 1) x 2) y 3) z") get a line each
 function splitOptions(t){
@@ -2461,16 +2489,16 @@ function md(t){return esc(ltrTimes(splitOptions(t))).replace(/\*\*(.+?)\*\*/g,'<
 function renderChat(){
   const box=$('msgs');
   if(!state.chat.length){
-    if(!state.profile||!state.profile.trim()){box.innerHTML=`<div class="msg bot">היי${firstName()?' '+esc(firstName()):''} 👋 ${ME().asstName?'אני '+esc(ME().asstName)+', '+ga('העוזר האישי שלך','העוזרת האישית שלך'):ga('אני העוזר האישי שלך','אני העוזרת האישית שלך')}.
-${ga('אני מסדר','אני מסדרת')} את הלו"ז, ולאט לאט ${ga('לומד','לומדת')} אותך כדי לעזור לך לנצל את הזמן הכי טוב.
+    if(!state.profile||!state.profile.trim()){box.innerHTML=`<div class="msg bot">${tr(`היי`)}${firstName()?' '+esc(firstName()):''} 👋 ${ME().asstName?tr('אני ')+esc(ME().asstName)+', '+ga(tr('העוזר האישי שלך'),tr('העוזרת האישית שלך')):ga(tr('אני העוזר האישי שלך'),tr('אני העוזרת האישית שלך'))}.
+${ga(tr('אני מסדר'),tr('אני מסדרת'))} ${tr(`את הלו"ז, ולאט לאט`)} ${ga(tr('לומד'),tr('לומדת'))} ${tr(`אותך כדי לעזור לך לנצל את הזמן הכי טוב.`)}
 
-${g('בוא','בואי')} נתחיל: ${g('ספר','ספרי')} לי קצת על עצמך. ${g('במה אתה עובד','במה את עובדת')} ובאילו שעות? מה הדברים הקבועים שלך בשבוע? ומה המטרות שלך עכשיו?</div>`}
-    else box.innerHTML=`<div class="msg bot">היי${firstName()?' '+esc(firstName()):''} 👋 ${ga('אני העוזר שלך','אני העוזרת שלך')}.\n${g('תכתוב','תכתבי')} לי מה יש לך, אפילו בבלאגן, ואני אכניס הכל ללו"ז.\nלמשל: "יש לי משמרות ראשון ורביעי 18 עד 1, צריך לשלוח הצעת מחיר ללקוח ולעשות הזמנת סחורה"</div>`;
+${g(tr('בוא'),tr('בואי'))} ${tr(`נתחיל:`)} ${g(tr('ספר'),tr('ספרי'))} ${tr(`לי קצת על עצמך.`)} ${g(tr('במה אתה עובד'),tr('במה את עובדת'))} ${tr(`ובאילו שעות? מה הדברים הקבועים שלך בשבוע? ומה המטרות שלך עכשיו?`)}</div>`}
+    else box.innerHTML=`<div class="msg bot">${tr(`היי`)}${firstName()?' '+esc(firstName()):''} 👋 ${ga(tr('אני העוזר שלך'),tr('אני העוזרת שלך'))}.\n${g(tr('תכתוב'),tr('תכתבי'))} ${tr(`לי מה יש לך, אפילו בבלאגן, ואני אכניס הכל ללו"ז.\nלמשל: "יש לי משמרות ראשון ורביעי 18 עד 1, צריך לשלוח הצעת מחיר ללקוח ולעשות הזמנת סחורה"`)}</div>`;
   }else{
     // an empty reply left over from a reload in the middle of an answer is not shown
     const list=state.chat.filter(m=>m.pending?busy:String(m.content||'').trim());
     const last=list.length-1;
-    box.innerHTML=list.map((m,i)=>`<div class="msg ${m.role==='user'?'user':'bot'} ${m.err?'err':''}">${m.pending?'<span class="typing">…</span>':md(m.content)}${m.tip?`<div class="tipline">💡 ${md(m.tip)}</div>`:''}${m.acts&&m.acts.length?`<div class="acts">${m.acts.map(a=>`<div class="act">${esc(a)}</div>`).join('')}</div>`:''}${i===last&&m.acts&&m.acts.length&&undoSnap?`<button class="undo" id="undoBtn">↩️ בטל את השינויים האלה</button>`:''}${i===last&&m.err&&m.retry&&!busy?`<button class="undo" id="retryBtn">🔄 נסה שוב</button>`:''}</div>`).join('');
+    box.innerHTML=list.map((m,i)=>`<div class="msg ${m.role==='user'?'user':'bot'} ${m.err?'err':''}">${m.pending?'<span class="typing">…</span>':md(m.content)}${m.tip?`<div class="tipline">💡 ${md(m.tip)}</div>`:''}${m.acts&&m.acts.length?`<div class="acts">${m.acts.map(a=>`<div class="act">${esc(a)}</div>`).join('')}</div>`:''}${i===last&&m.acts&&m.acts.length&&undoSnap?`<button class="undo" id="undoBtn">${tr(`↩️ בטל את השינויים האלה`)}</button>`:''}${i===last&&m.err&&m.retry&&!busy?`<button class="undo" id="retryBtn">${tr(`🔄 נסה שוב`)}</button>`:''}</div>`).join('');
   }
   if(busy&&liveTick)liveTick();
   box.scrollTop=box.scrollHeight;
@@ -2487,7 +2515,7 @@ $('msgs').addEventListener('click',e=>{
   }
   if(e.target.id!=='undoBtn'||!undoSnap)return;
   const chat=state.chat;state=normalize(JSON.parse(undoSnap));state.chat=chat;undoSnap=null;
-  state.chat.push({role:'assistant',content:'בוטל ↩️ החזרתי את הלו"ז למה שהיה.'});
+  state.chat.push({role:'assistant',content:tr('בוטל ↩️ החזרתי את הלו"ז למה שהיה.')});
   save();render();renderChat();
 });
 $('chatBtn').onclick=()=>{$('chatOverlay').classList.add('open');renderChat();setTimeout(()=>$('chatIn').focus(),100)};
@@ -2514,26 +2542,26 @@ function fixConflicts(){
     if(slots.length){
       const best=slots.map(x=>Math.min(Math.max(s0,toMin(x.from)),toMin(x.to)-dur)).sort((a,b)=>Math.abs(a-s0)-Math.abs(b-s0))[0];
       flex.start=toTime(best);flex.end=toTime(best+dur);
-      actLog.push(`↔️ ${flex.title} הוזז ל-${flex.start} בגלל התנגשות`);
+      actLog.push(`↔️ ${flex.title} ${tr(`הוזז ל-`)}${flex.start} ${tr(`בגלל התנגשות`)}`);
     }
   }
 }
 async function send(){
-  try{await sendInner()}catch(e){console.error(e);busy=false;$('sendBtn').disabled=false;state.chat.push({role:'assistant',content:'משהו השתבש באפליקציה: '+(e&&e.message||e),err:true});renderChat()}
+  try{await sendInner()}catch(e){console.error(e);busy=false;$('sendBtn').disabled=false;state.chat.push({role:'assistant',content:tr('משהו השתבש באפליקציה: ')+(e&&e.message||e),err:true});renderChat()}
 }
 let ctl=null,liveTick=null;
 // the earlier messages, so the assistant understands "כן", "תכניס את זה קבוע", "נסה שוב"…
 function chatHistory(){
   return state.chat.filter(m=>!m.pending&&String(m.content||'').trim()).slice(-16).map(m=>{
     if(m.role!=='assistant')return {role:'user',content:m.content};
-    if(m.err)return {role:'assistant',content:'(התשובה הקודמת נכשלה בגלל תקלה, שום דבר לא השתנה ביומן)'};
+    if(m.err)return {role:'assistant',content:tr('(התשובה הקודמת נכשלה בגלל תקלה, שום דבר לא השתנה ביומן)')};
     return {role:'assistant',content:m.content+(m.acts&&m.acts.length?'\n[מה עשיתי: '+m.acts.join('; ')+']':'')};
   });
 }
 async function sendInner(){
   const text=$('chatIn').value.trim();
   if(!text||busy)return;
-  if(!sampleFn){state.chat.push({role:'user',content:text},{role:'assistant',content:'צריך להתחבר כדי להשתמש בעוזר.',err:true});renderChat();$('chatIn').value='';return}
+  if(!sampleFn){state.chat.push({role:'user',content:text},{role:'assistant',content:tr('צריך להתחבר כדי להשתמש בעוזר.'),err:true});renderChat();$('chatIn').value='';return}
   busy=true;$('sendBtn').disabled=true;$('chatIn').value='';$('chatIn').style.height='auto';
   const hist=chatHistory();
   state.chat.push({role:'user',content:text});
@@ -2542,9 +2570,9 @@ async function sendInner(){
   const bot={role:'assistant',content:'',acts:[],pending:true};state.chat.push(bot);
   renderChat();
   const t0=Date.now();
-  let stage='חושב ומסדר לך את הלו"ז…';
+  let stage=tr('חושב ומסדר לך את הלו"ז…');
   // look the bubble up every time: closing and reopening the chat redraws it
-  const tick=()=>{const el=$('msgs').lastElementChild;if(!el||!bot.pending)return;el.innerHTML=`<span class="typing">${stage} ${Math.round((Date.now()-t0)/1000)} שנ׳</span><br><button class="undo" id="stopBtn">⏹ עצור</button>`};
+  const tick=()=>{const el=$('msgs').lastElementChild;if(!el||!bot.pending)return;el.innerHTML=`<span class="typing">${stage} ${Math.round((Date.now()-t0)/1000)} ${tr(`שנ׳`)}</span><br><button class="undo" id="stopBtn">${tr(`⏹ עצור`)}</button>`};
   liveTick=tick;tick();const iv=setInterval(tick,1000);
   ctl=new AbortController();
   // one round with the assistant: the message (or a part of it), with up to 3 calendar lookups
@@ -2558,7 +2586,7 @@ async function sendInner(){
       const days=Math.min(93,Math.round((to-from)/864e5)+1);
       const lim=addDays(new Date(),-731),lim2=addDays(new Date(),731);
       if(from<lim)from=lim;if(from>lim2)break;
-      stage=`📅 בודק ביומן ${from.getDate()}.${from.getMonth()+1}.${from.getFullYear()} – ${addDays(from,days-1).getDate()}.${addDays(from,days-1).getMonth()+1}…`;tick();
+      stage=`${tr(`📅 בודק ביומן`)} ${from.getDate()}.${from.getMonth()+1}.${from.getFullYear()} – ${addDays(from,days-1).getDate()}.${addDays(from,days-1).getMonth()+1}…`;tick();
       messages.push({role:'assistant',content:JSON.stringify({lookup:{from:dkey(from),to:dkey(addDays(from,days-1))}})});
       messages.push({role:'user',content:`SCHEDULE ${dkey(from)} to ${dkey(addDays(from,days-1))} (days not listed are free):\n${rangeText(from,days)}\n\nNow answer the user's message (JSON with reply/actions), or another lookup if truly needed.`});
       res=await sampleFn.json(messages,{cache:false,modelTier:'default',signal:ctl.signal,...opts});
@@ -2570,11 +2598,11 @@ async function sendInner(){
     const acts=Array.isArray(res&&res.actions)?res.actions:[];
     for(const a of acts){
       const fn=TOOLMAP[OPS[a&&a.op]];
-      if(!fn){errs.push('פעולה לא מוכרת');continue}
+      if(!fn){errs.push(tr('פעולה לא מוכרת'));continue}
       try{fn(a)}catch(e){errs.push(e.message)}
     }
     fixConflicts();
-    if(res&&typeof res.memory==='string'&&res.memory.trim()){state.profile=res.memory.trim().slice(0,2000);if(!actLog.includes('🧠 למדתי עליך משהו חדש'))actLog.push('🧠 למדתי עליך משהו חדש')}
+    if(res&&typeof res.memory==='string'&&res.memory.trim()){state.profile=res.memory.trim().slice(0,2000);if(!actLog.includes(tr('🧠 למדתי עליך משהו חדש')))actLog.push(tr('🧠 למדתי עליך משהו חדש'))}
     if(res&&typeof res.tip==='string'&&res.tip.trim())bot.tip=res.tip.trim();
   };
   // a long message (a whole week, line by line): if one answer can't hold it all, do it in parts
@@ -2590,7 +2618,7 @@ async function sendInner(){
         for(let i=0;i<lines.length;i+=per)chunks.push(lines.slice(i,i+per));
         parts={ok:0,replies:[],missed:[]};
         for(let i=0;i<chunks.length;i++){
-          stage=`ההודעה ארוכה, אז אני מסדר אותה בחלקים: ${i+1} מתוך ${chunks.length}…`;tick();
+          stage=`${tr(`ההודעה ארוכה, אז אני מסדר אותה בחלקים:`)} ${i+1} ${tr(`מתוך`)} ${chunks.length}…`;tick();
           const note=`ההודעה המלאה של המשתמש (רק להקשר, אל תטפל בכולה עכשיו):\n${text}\n\nזה חלק ${i+1} מתוך ${chunks.length}. ${i?'החלקים הקודמים כבר נכנסו ליומן (הם מופיעים בלו״ז למעלה), אל תכניס אותם שוב. ':''}טפל עכשיו רק בשורות האלה:\n${chunks[i].join('\n')}\n\nענה קצר: "reply" של שורה אחת, בלי פנייה בשם ובלי ברכה (זה ממשיך תשובה אחת), בלי "tip"${i<chunks.length-1?' ובלי "memory"':''}.`;
           try{const r=await ask(note,{});apply(r);parts.ok++;if(r&&r.reply)parts.replies.push(String(r.reply))}
           catch(e){if(e&&(e.code==='cancelled'||e.code==='not_signed_in'||e.code==='rate_limited'))throw e;parts.missed.push(chunks[i].join(' / '))}
@@ -2599,20 +2627,20 @@ async function sendInner(){
       }
     }finally{clearInterval(iv)}
     if(parts){
-      bot.content=(parts.replies.join('\n')||'סידרתי 👍')+(parts.missed.length?`\n\nאת זה לא הצלחתי להכניס, ${g('תכתוב','תכתבי')} לי שוב רק אותו:\n${parts.missed.map(x=>'• '+x).join('\n')}`:'');
+      bot.content=(parts.replies.join('\n')||tr('סידרתי 👍'))+(parts.missed.length?`${tr(`\n\nאת זה לא הצלחתי להכניס,`)} ${g(tr('תכתוב'),tr('תכתבי'))} ${tr(`לי שוב רק אותו:\n`)}${parts.missed.map(x=>'• '+x).join('\n')}`:'');
     }else{
       apply(res);
-      bot.content=String((res&&res.reply)||(actLog.length?'סידרתי 👍':`לא הבנתי בדיוק מה להכניס. ${g('תוכל','תוכלי')} לכתוב איזה יום ובאיזו שעה?`));
+      bot.content=String((res&&res.reply)||(actLog.length?tr('סידרתי 👍'):`${tr(`לא הבנתי בדיוק מה להכניס.`)} ${g(tr('תוכל'),tr('תוכלי'))} ${tr(`לכתוב איזה יום ובאיזו שעה?`)}`));
     }
-    if(errs.length&&!actLog.length){bot.content+=`\n(השינויים לא נכנסו ליומן. ${g('נסה','נסי')} לכתוב שוב עם יום ושעה.)`}
+    if(errs.length&&!actLog.length){bot.content+=`${tr(`\n(השינויים לא נכנסו ליומן.`)} ${g(tr('נסה'),tr('נסי'))} ${tr(`לכתוב שוב עם יום ושעה.)`)}`}
   }catch(err){
     const c=err&&err.code;
-    bot.content=c==='rate_limited'?`יותר מדי בקשות ברגע, ${g('נסה','נסי')} שוב עוד דקה.`:
-      c==='not_signed_in'?`נראה שהחיבור לחשבון נותק.${g('התחבר','התחברי')} מחדש ו${g('נסה','נסי')} שוב.`:
-      c==='invalid_json'?`לא הצלחתי לסדר את זה הפעם, וכלום לא השתנה ביומן. אפשר לנסות שוב, או לפרק את הבקשה לחלקים קטנים (למשל אירוע אחד בכל הודעה).`:
-      c==='network'?'החיבור לעוזר נפל באמצע (כנראה האינטרנט). כלום לא השתנה ביומן, אפשר לנסות שוב.':
-      c==='cancelled'?'עצרתי.':
-      'משהו השתבש אצלי, וכלום לא השתנה ביומן. אפשר לנסות שוב.';
+    bot.content=c==='rate_limited'?`${tr(`יותר מדי בקשות ברגע,`)} ${g(tr('נסה'),tr('נסי'))} ${tr(`שוב עוד דקה.`)}`:
+      c==='not_signed_in'?`${tr(`נראה שהחיבור לחשבון נותק.`)}${g(tr('התחבר'),tr('התחברי'))} ${tr(`מחדש ו`)}${g(tr('נסה'),tr('נסי'))} ${tr(`שוב.`)}`:
+      c==='invalid_json'?`${tr(`לא הצלחתי לסדר את זה הפעם, וכלום לא השתנה ביומן. אפשר לנסות שוב, או לפרק את הבקשה לחלקים קטנים (למשל אירוע אחד בכל הודעה).`)}`:
+      c==='network'?tr('החיבור לעוזר נפל באמצע (כנראה האינטרנט). כלום לא השתנה ביומן, אפשר לנסות שוב.'):
+      c==='cancelled'?tr('עצרתי.'):
+      tr('משהו השתבש אצלי, וכלום לא השתנה ביומן. אפשר לנסות שוב.');
     if(c!=='cancelled')console.warn('assistant error',err);
     bot.err=true;if(c!=='cancelled'&&c!=='not_signed_in')bot.retry=text;
   }
@@ -2665,7 +2693,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-hol]');if(!b)return;
   e.stopPropagation();holPending=b.dataset.hol;
   $('holTitle').textContent=b.textContent.trim();
-  $('hideHol').textContent=`🙈 הסתר את "${holidayName(holPending)}" מהיומן`;
+  $('hideHol').textContent=`${tr(`🙈 הסתר את "`)}${holidayName(holPending)}${tr(`" מהיומן`)}`;
   $('holOverlay').classList.add('open');
 },true);
 const closeHol=()=>{$('holOverlay').classList.remove('open');holPending=null};
@@ -2673,12 +2701,12 @@ $('cancelHol').onclick=closeHol;
 $('holOverlay').addEventListener('click',e=>{if(e.target.id==='holOverlay')closeHol()});
 $('hideHol').onclick=()=>{
   if(holPending&&!state.hiddenHolidays.includes(holPending))state.hiddenHolidays.push(holPending);
-  const n=holidayName(holPending);closeHol();save();render();toast(`"${n}" הוסתר. אפשר להחזיר בהגדרות`);
+  const n=holidayName(holPending);closeHol();save();render();toast(`"${n}${tr(`" הוסתר. אפשר להחזיר בהגדרות`)}`);
 };
-$('hideAllHol').onclick=()=>{state.settings.holidays=false;closeHol();save();render();toast('החגים כובו. אפשר להדליק בהגדרות')};
+$('hideAllHol').onclick=()=>{state.settings.holidays=false;closeHol();save();render();toast(tr('החגים כובו. אפשר להדליק בהגדרות'))};
 function renderHiddenHols(){
   const h=state.hiddenHolidays||[];
-  $('hiddenHols').innerHTML=h.length?`<div class="hint" style="margin:4px 0 6px">מוסתרים (לחץ כדי להחזיר):</div><div class="chips">${h.map(id=>`<button class="chip" data-unhide="${id}">↩️ ${esc(holidayName(id))}</button>`).join('')}</div>`:'';
+  $('hiddenHols').innerHTML=h.length?`<div class="hint" style="margin:4px 0 6px">${tr(`מוסתרים (לחץ כדי להחזיר):`)}</div><div class="chips">${h.map(id=>`<button class="chip" data-unhide="${id}">↩️ ${esc(holidayName(id))}</button>`).join('')}</div>`:'';
 }
 $('hiddenHols').addEventListener('click',e=>{
   const b=e.target.closest('[data-unhide]');if(!b)return;
@@ -2700,52 +2728,52 @@ function obChips(key,opts,multi){
 }
 function drawOb(){
   const a=ob.a,step=OB_STEPS[ob.i],n=OB_STEPS.length;
-  const G=(m,f)=>a.gender==='f'?f:m;
+  const G=(m,f)=>LANG!=='en'&&a.gender==='f'?f:m;
   const fn=(a.name.trim().split(/\s+/)[0])||'';
-  let body='',next='המשך',skip=false;
+  let body='',next=tr('המשך'),skip=false;
   if(step==='me'){
-    body=`<div class="emo">👋</div><h2>נעים להכיר!</h2><div class="sub">כמה שאלות קצרות, כדי שהלו"ז ${ga('והעוזר','והעוזרת')} ירגישו כאילו נבנו רק בשבילך.</div>
-    <div class="field"><label>שם מלא</label><input id="obName" value="${esc(a.name)}" placeholder="למשל: מתן כהן" autocomplete="name"></div>
-    <div class="field"><label>תאריך לידה 🎂 (ייכנס ליומן בכל שנה)</label><input type="date" dir="ltr" id="obBirth" value="${esc(a.birth)}" max="${dkey(new Date())}"></div>
-    <div class="obq">איך לפנות אליך?</div>
-    <div class="obpick" data-pick="gender"><button data-v="m" class="${a.gender==='m'?'on':''}"><span>🙋‍♂️</span>אתה<small>לשון זכר</small></button><button data-v="f" class="${a.gender==='f'?'on':''}"><span>🙋‍♀️</span>את<small>לשון נקבה</small></button></div>
+    body=`<div class="emo">👋</div><h2>${tr(`נעים להכיר!`)}</h2><div class="sub">${tr(`כמה שאלות קצרות, כדי שהלו"ז`)} ${ga(tr('והעוזר'),tr('והעוזרת'))} ${tr(`ירגישו כאילו נבנו רק בשבילך.`)}</div>
+    <div class="field"><label>${tr(`שם מלא`)}</label><input id="obName" value="${esc(a.name)}" placeholder="${tr(`למשל: מתן כהן`)}" autocomplete="name"></div>
+    <div class="field"><label>${tr(`תאריך לידה 🎂 (ייכנס ליומן בכל שנה)`)}</label><input type="date" dir="ltr" id="obBirth" value="${esc(a.birth)}" max="${dkey(new Date())}"></div>
+    <div class="obq obq-g">${tr(`איך לפנות אליך?`)}</div>
+    <div class="obpick" data-pick="gender"><button data-v="m" class="${a.gender==='m'?'on':''}"><span>🙋‍♂️</span>${tr(`אתה`)}<small>${tr(`לשון זכר`)}</small></button><button data-v="f" class="${a.gender==='f'?'on':''}"><span>🙋‍♀️</span>${tr(`את`)}<small>${tr(`לשון נקבה`)}</small></button></div>
     <div class="oberr" id="obErr"></div>`;
   }else if(step==='life'){
-    body=`<div class="emo">🧭</div><h2>${fn?esc(fn)+', ':''}מה ממלא לך את השבוע?</h2><div class="sub">אפשר לבחור כמה.</div>
-    ${obChips('life',['עבודה במשמרות','עבודה בשעות קבועות','עסק משלי','לימודים','אימונים','זוגיות','ילדים ומשפחה','פרויקט צד'],true)}`;
+    body=`<div class="emo">🧭</div><h2>${fn?esc(fn)+', ':''}${tr(`מה ממלא לך את השבוע?`)}</h2><div class="sub">${tr(`אפשר לבחור כמה.`)}</div>
+    ${obChips('life',[tr('עבודה במשמרות'),tr('עבודה בשעות קבועות'),tr('עסק משלי'),tr('לימודים'),tr('אימונים'),tr('זוגיות'),tr('ילדים ומשפחה'),tr('פרויקט צד')],true)}`;
     skip=true;
   }else if(step==='work'){
-    body=`<div class="emo">💼</div><h2>ספר${G('','י')} על העבודה</h2><div class="sub">זה עוזר לשבץ לך דברים מסביב לעבודה.</div>
-    <div class="field"><label>במה ${G('אתה עובד','את עובדת')}?</label><input id="obJob" value="${esc(a.job)}" placeholder="למשל: מלצר במסעדה + עסק לעיצוב"></div>
-    <div class="field"><label>ימים ושעות רגילים</label><input id="obDays" value="${esc(a.days)}" placeholder="למשל: א׳, ד׳, ה׳ 17:00–23:00"></div>`;
+    body=`<div class="emo">💼</div><h2>${TL(`ספר${G('','י')} על העבודה`,'Tell me about your work')}</h2><div class="sub">${tr(`זה עוזר לשבץ לך דברים מסביב לעבודה.`)}</div>
+    <div class="field"><label>${tr(`במה`)} ${G(tr('אתה עובד'),tr('את עובדת'))}?</label><input id="obJob" value="${esc(a.job)}" placeholder="${tr(`למשל: מלצר במסעדה + עסק לעיצוב`)}"></div>
+    <div class="field"><label>${tr(`ימים ושעות רגילים`)}</label><input id="obDays" value="${esc(a.days)}" placeholder="${tr(`למשל: א׳, ד׳, ה׳ 17:00–23:00`)}"></div>`;
     skip=true;
   }else if(step==='body'){
-    body=`<div class="emo">💪</div><h2>אימונים</h2><div class="sub">כמה פעמים בשבוע ${G('אתה רוצה','את רוצה')} להתאמן?</div>
+    body=`<div class="emo">💪</div><h2>${tr(`אימונים`)}</h2><div class="sub">${tr(`כמה פעמים בשבוע`)} ${G(tr('אתה רוצה'),tr('את רוצה'))} ${tr(`להתאמן?`)}</div>
     ${obChips('goal',['0','1','2','3','4','5','6'],false)}
-    <div class="obq">מתי הכי נוח לך?</div>
-    ${obChips('wtime',['בוקר מוקדם','בוקר','צהריים','ערב','לילה'],true)}`;
+    <div class="obq">${tr(`מתי הכי נוח לך?`)}</div>
+    ${obChips('wtime',[tr('בוקר מוקדם'),tr('בוקר'),tr('צהריים'),tr('ערב'),tr('לילה')],true)}`;
     skip=true;
   }else if(step==='rhythm'){
-    body=`<div class="emo">⏰</div><h2>הקצב שלך</h2><div class="sub">מתי היום שלך מתחיל ונגמר, ומה קבוע אצלך בשבוע.</div>
-    <div class="row"><div class="field"><label>מתחיל${G('','ה')} את היום</label><input type="time" dir="ltr" id="obFrom" value="${esc(a.from)}"></div><div class="field"><label>מסיים${G('','ת')} את היום</label><input type="time" dir="ltr" id="obTo" value="${esc(a.to)}"></div></div>
-    <div class="field"><label>דברים קבועים בשבוע (${ga('העוזר יכניס','העוזרת תכניס')} אותם ליומן)</label><textarea id="obFixed" rows="3" placeholder="למשל: חוג ביום ב׳ ב-18:00, ארוחת שישי עם המשפחה">${esc(a.fixed)}</textarea></div>`;
+    body=`<div class="emo">⏰</div><h2>${tr(`הקצב שלך`)}</h2><div class="sub">${tr(`מתי היום שלך מתחיל ונגמר, ומה קבוע אצלך בשבוע.`)}</div>
+    <div class="row"><div class="field"><label>${tr(`מתחיל`)}${G('',tr('ה'))} ${tr(`את היום`)}</label><input type="time" dir="ltr" id="obFrom" value="${esc(a.from)}"></div><div class="field"><label>${tr(`מסיים`)}${G('',tr('ת'))} ${tr(`את היום`)}</label><input type="time" dir="ltr" id="obTo" value="${esc(a.to)}"></div></div>
+    <div class="field"><label>${tr(`דברים קבועים בשבוע (`)}${ga(tr('העוזר יכניס'),tr('העוזרת תכניס'))} ${tr(`אותם ליומן)`)}</label><textarea id="obFixed" rows="3" placeholder="${tr(`למשל: חוג ביום ב׳ ב-18:00, ארוחת שישי עם המשפחה`)}">${esc(a.fixed)}</textarea></div>`;
     skip=true;
   }else if(step==='style'){
-    body=`<div class="emo">🎯</div><h2>מה הכי חשוב לך?</h2><div class="sub">מה ${G('היית רוצה','היית רוצה')} שהלו"ז יעשה בשבילך.</div>
-    ${obChips('want',['לא לשכוח דברים','לפנות זמן לעצמי','להתאמן יותר','לקדם את העסק','פחות לחץ','יותר זמן עם האנשים שלי'],true)}
-    <div class="obq">איך ${G('היית מגדיר','היית מגדירה')} את עצמך?</div>
-    ${obChips('self',[G('מסודר','מסודרת'),G('קצת מבולגן','קצת מבולגנת'),G('מבולגן לגמרי','מבולגנת לגמרי')],false)}`;
+    body=`<div class="emo">🎯</div><h2>${tr(`מה הכי חשוב לך?`)}</h2><div class="sub">${tr(`מה`)} ${G(tr('היית רוצה'),tr('היית רוצה'))} ${tr(`שהלו"ז יעשה בשבילך.`)}</div>
+    ${obChips('want',[tr('לא לשכוח דברים'),tr('לפנות זמן לעצמי'),tr('להתאמן יותר'),tr('לקדם את העסק'),tr('פחות לחץ'),tr('יותר זמן עם האנשים שלי')],true)}
+    <div class="obq">${tr(`איך`)} ${G(tr('היית מגדיר'),tr('היית מגדירה'))} ${tr(`את עצמך?`)}</div>
+    ${obChips('self',[G(tr('מסודר'),tr('מסודרת')),G(tr('קצת מבולגן'),tr('קצת מבולגנת')),G(tr('מבולגן לגמרי'),tr('מבולגנת לגמרי'))],false)}`;
     skip=true;
   }else if(step==='asst'){
-    body=`<div class="emo">✨</div><h2>${G('בחר','בחרי')} את ${a.asst==='f'?'העוזרת':'העוזר'} שלך</h2><div class="sub">${a.asst==='f'?'היא תלמד אותך עם הזמן, תזכור מה חשוב לך ותעזור':'הוא ילמד אותך עם הזמן, יזכור מה חשוב לך ויעזור'} לך לנצל את הזמן הכי טוב. אפשר לשנות בהגדרות.</div>
-    <div class="obpick" data-pick="asst"><button data-v="m" class="${a.asst==='m'?'on':''}"><span>🧑</span>עוזר<small>מדבר בלשון זכר</small></button><button data-v="f" class="${a.asst==='f'?'on':''}"><span>👩</span>עוזרת<small>מדברת בלשון נקבה</small></button></div>
-    <div class="field" style="margin-top:14px"><label>לתת ${a.asst==='f'?'לה':'לו'} שם? (לא חובה)</label><input id="obAsstName" value="${esc(a.asstName)}" maxlength="20" placeholder="${a.asst==='f'?'למשל: נועה':'למשל: איתי'}"></div>
+    body=`<div class="emo">✨</div><h2>${LANG==='en'?'Your assistant':`${G('בחר','בחרי')} את ${a.asst==='f'?'העוזרת':'העוזר'} שלך`}</h2><div class="sub">${a.asst==='f'?tr('היא תלמד אותך עם הזמן, תזכור מה חשוב לך ותעזור'):tr('הוא ילמד אותך עם הזמן, יזכור מה חשוב לך ויעזור')} ${tr(`לך לנצל את הזמן הכי טוב. אפשר לשנות בהגדרות.`)}</div>
+    <div class="obpick" data-pick="asst"><button data-v="m" class="${a.asst==='m'?'on':''}"><span>🧑</span>${tr(`עוזר`)}<small>${tr(`מדבר בלשון זכר`)}</small></button><button data-v="f" class="${a.asst==='f'?'on':''}"><span>👩</span>${tr(`עוזרת`)}<small>${tr(`מדברת בלשון נקבה`)}</small></button></div>
+    <div class="field" style="margin-top:14px"><label>${tr(`לתת`)} ${a.asst==='f'?tr('לה'):tr('לו')} ${tr(`שם? (לא חובה)`)}</label><input id="obAsstName" value="${esc(a.asstName)}" maxlength="20" placeholder="${a.asst==='f'?tr('למשל: נועה'):tr('למשל: איתי')}"></div>
     <div class="oberr" id="obErr"></div>`;
-    next='יאללה, מתחילים 🚀';
+    next=tr('יאללה, מתחילים 🚀');
   }
-  $('ob').innerHTML=`<div class="obtop">${ob.i>0?'<button class="obback" id="obBack" title="חזרה"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>':''}<div class="obbar"><i style="width:${Math.round((ob.i+1)/n*100)}%"></i></div><span class="obstep">${ob.i+1}/${n}</span></div>
+  $('ob').innerHTML=`<div class="obtop">${ob.i>0?tr('<button class="obback" id="obBack" title="חזרה"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>'):''}<div class="obbar"><i style="width:${Math.round((ob.i+1)/n*100)}%"></i></div><span class="obstep">${ob.i+1}/${n}</span></div>
   <div class="obcard">${body}</div>
-  <div class="obnext"><button class="btn main" id="obNext">${next}</button>${skip?'<button class="obskip" id="obSkip">דלג</button>':''}${ob.redo&&ob.i===0?'<button class="obskip" id="obClose">סגור</button>':''}</div>`;
+  <div class="obnext"><button class="btn main" id="obNext">${next}</button>${skip?tr('<button class="obskip" id="obSkip">דלג</button>'):''}${ob.redo&&ob.i===0?tr('<button class="obskip" id="obClose">סגור</button>'):''}</div>`;
   const nm=$('obName');if(nm&&!a.name)setTimeout(()=>nm.focus(),300);
 }
 function obCollect(){
@@ -2774,46 +2802,47 @@ $('ob').addEventListener('click',e=>{
   obCollect();
   const step=OB_STEPS[ob.i];
   if(nx&&step==='me'){
-    if(a.name.length<2){$('obErr').textContent='מה השם שלך?';return}
-    if(!a.gender){$('obErr').textContent='איך לפנות אליך? אתה או את';return}
+    if(a.name.length<2){$('obErr').textContent=tr('מה השם שלך?');return}
+    if(!a.gender&&LANG!=='en'){$('obErr').textContent=tr('איך לפנות אליך? אתה או את');return}
   }
-  if(nx&&step==='asst'&&!a.asst){$('obErr').textContent='עוזר או עוזרת?';return}
+  if(nx&&step==='asst'&&!a.asst&&LANG!=='en'){$('obErr').textContent=tr('עוזר או עוזרת?');return}
   if(ob.i<OB_STEPS.length-1){ob.i++;drawOb();window.scrollTo(0,0);return}
   finishOnboarding();
 });
 function closeOnboarding(){$('obOverlay').classList.remove('open');document.body.style.overflow='';ob=null}
 function finishOnboarding(){
-  const a=ob.a,m=ME(),G=(x,y)=>a.gender==='f'?y:x;
+  const a=ob.a,m=ME(),G=(x,y)=>LANG!=='en'&&a.gender==='f'?y:x;
   m.name=a.name;m.birth=a.birth;m.gender=a.gender;m.asst=a.asst||'m';m.asstName=a.asstName;m.onboarded=true;m.at=dkey(new Date());
   const st=state.settings;
   if(a.goal!=='')st.goal=Math.max(0,Math.min(7,+a.goal))||st.goal;
   if(/^\d\d:\d\d$/.test(a.from))st.from=a.from;if(/^\d\d:\d\d$/.test(a.to))st.to=a.to;
   // seed the assistant's memory with what we just learned (keeps anything it already knew)
   const L=[];
-  L.push(`- שם: ${a.name}`);
-  if(a.birth)L.push(`- תאריך לידה: ${a.birth}`);
-  L.push(`- פונים ${G('אליו בלשון זכר','אליה בלשון נקבה')}`);
-  if(a.life.length)L.push(`- השבוע ${G('שלו','שלה')} מורכב מ: ${a.life.join(', ')}`);
-  if(a.job)L.push(`- עבודה: ${a.job}`);
-  if(a.days)L.push(`- ימים ושעות עבודה רגילים: ${a.days}`);
-  if(a.goal!=='')L.push(`- רוצה להתאמן ${a.goal} פעמים בשבוע`);
-  if(a.wtime.length)L.push(`- הכי נוח ${G('לו','לה')} להתאמן: ${a.wtime.join(', ')}`);
-  L.push(`- היום ${G('שלו','שלה')} בין ${st.from} ל-${st.to}`);
-  if(a.fixed)L.push(`- קבוע בשבוע: ${a.fixed}`);
-  if(a.want.length)L.push(`- הכי חשוב ${G('לו','לה')}: ${a.want.join(', ')}`);
-  if(a.self)L.push(`- ${G('מגדיר','מגדירה')} את עצמו${G('','ה')}: ${a.self}`);
+  L.push(`${tr(`- שם:`)} ${a.name}`);
+  if(a.birth)L.push(`${tr(`- תאריך לידה:`)} ${a.birth}`);
+  if(LANG!=='en')L.push(`${tr(`- פונים`)} ${G(tr('אליו בלשון זכר'),tr('אליה בלשון נקבה'))}`);
+  if(a.life.length)L.push(`${tr(`- השבוע`)} ${G(tr('שלו'),tr('שלה'))} ${tr(`מורכב מ:`)} ${a.life.join(', ')}`);
+  if(a.job)L.push(`${tr(`- עבודה:`)} ${a.job}`);
+  if(a.days)L.push(`${tr(`- ימים ושעות עבודה רגילים:`)} ${a.days}`);
+  if(a.goal!=='')L.push(`${tr(`- רוצה להתאמן`)} ${a.goal} ${tr(`פעמים בשבוע`)}`);
+  if(a.wtime.length)L.push(`${tr(`- הכי נוח`)} ${G(TL('לו',''),TL('לה',''))} ${tr(`להתאמן:`)} ${a.wtime.join(', ')}`);
+  L.push(`${tr(`- היום`)} ${G(tr('שלו'),tr('שלה'))} ${tr(`בין`)} ${st.from} ${tr(`ל-`)}${st.to}`);
+  if(a.fixed)L.push(`${tr(`- קבוע בשבוע:`)} ${a.fixed}`);
+  if(a.want.length)L.push(`${tr(`- הכי חשוב`)} ${G(TL('לו',''),TL('לה',''))}: ${a.want.join(', ')}`);
+  if(a.self)L.push(`- ${G(tr('מגדיר'),tr('מגדירה'))} ${tr(`את עצמו`)}${G('',tr('ה'))}: ${a.self}`);
   const old=(state.profile||'').split('\n').filter(l=>l.trim()&&!/^- (שם|תאריך לידה|פונים|השבוע (שלו|שלה)|עבודה|ימים ושעות|רוצה להתאמן|הכי נוח|היום (שלו|שלה)|קבוע בשבוע|הכי חשוב|מגדיר)/.test(l.trim()));
+  if(LANG==='en')L.forEach((x,i)=>L[i]=x.replace(/ {2,}/g,' ').replace(/ :/g,':'));
   state.profile=L.concat(old).slice(0,15).join('\n').slice(0,2000);
   closeOnboarding();save();render();renderChat();
   const fn=firstName();
-  toast(`${ga('העוזר','העוזרת')} מוכנ${ga('','ה')}! ${fn?'ברוכ'+G('','ה')+' הבא'+G('','ה')+', '+fn+' ':''}🎉`);
+  toast(`${ga(tr('העוזר'),tr('העוזרת'))} ${tr(`מוכנ`)}${ga('',tr('ה'))}! ${fn?tr('ברוכ')+G('',tr('ה'))+tr(' הבא')+G('',tr('ה'))+', '+fn+' ':''}🎉`);
   // let the assistant put the fixed weekly things / workdays into the calendar right away
-  const ask=[a.days&&`העבודה שלי: ${a.days}`,a.fixed&&`הדברים הקבועים שלי בשבוע: ${a.fixed}`].filter(Boolean);
+  const ask=[a.days&&`${tr(`העבודה שלי:`)} ${a.days}`,a.fixed&&`${tr(`הדברים הקבועים שלי בשבוע:`)} ${a.fixed}`].filter(Boolean);
   // first ask about notifications, then let the assistant fill the calendar
   maybeAskNotify(()=>{
     if(ask.length&&sampleFn){
       $('chatOverlay').classList.add('open');renderChat();
-      $('chatIn').value=`${ask.join('. ')}. ${ga('תכניס','תכניסי')} את זה ליומן כקבוע מהשבוע הזה.`;
+      $('chatIn').value=`${ask.join('. ')}. ${ga(tr('תכניס'),tr('תכניסי'))} ${tr(`את זה ליומן כקבוע מהשבוע הזה.`)}`;
       setTimeout(()=>send(),350);
     }
   });
@@ -2839,11 +2868,11 @@ function parseTyped(v){
 function tpBuild(){
   const w=document.createElement('div');w.className='tpwrap';w.id='tpWrap';
   const col=(n,id)=>`<div class="tpcol" id="${id}">${Array.from({length:n},(_,i)=>`<div data-v="${i}">${pad(i)}</div>`).join('')}</div>`;
-  w.innerHTML=`<div class="tp" role="dialog" aria-label="בחירת שעה">
-    <div class="tphead"><b>בחירת שעה</b><input class="tptype" id="tpType" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="הקלדת שעה"></div>
+  w.innerHTML=`<div class="tp" role="dialog" aria-label="${tr(`בחירת שעה`)}">
+    <div class="tphead"><b>${tr(`בחירת שעה`)}</b><input class="tptype" id="tpType" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="${tr(`הקלדת שעה`)}"></div>
     <div class="tpwheels">${col(24,'tpH')}${col(60,'tpM')}</div>
-    <div class="tpbtns"><button class="ok" id="tpOk">אישור</button><button id="tpCancel">ביטול</button></div>
-    <div class="tphint">גוללים את הגלגלים, או לוחצים על השעה למעלה ומקלידים</div>
+    <div class="tpbtns"><button class="ok" id="tpOk">${tr(`אישור`)}</button><button id="tpCancel">${tr(`ביטול`)}</button></div>
+    <div class="tphint">${tr(`גוללים את הגלגלים, או לוחצים על השעה למעלה ומקלידים`)}</div>
   </div>`;
   document.body.appendChild(w);TP.el=w;
   const onScroll=(c,key)=>{c.addEventListener('scroll',()=>{clearTimeout(c._t);c._t=setTimeout(()=>{
@@ -2898,7 +2927,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('tinput')){e.preventDefault();openTimePicker(e.target)}
 },true);
 document.querySelectorAll('.overlay>.sheet:not(.chatsheet)').forEach(sh=>{
-  const b=document.createElement('button');b.className='xclose';b.title='סגור';b.setAttribute('aria-label','סגור');
+  const b=document.createElement('button');b.className='xclose';b.title=tr('סגור');b.setAttribute('aria-label',tr('סגור'));
   b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   b.onclick=()=>sh.parentElement.classList.remove('open');
   sh.prepend(b);
@@ -2908,7 +2937,7 @@ render();
 if(view==='y')setTimeout(scrollToCurMonth,300);
 setTimeout(maybeOnboard,400);
 </script>
-<script src="coach.js?v=1.10.4"></script>
-<script src="import.js?v=1.11.0"></script>
+<script src="coach.js?v=1.12.0"></script>
+<script src="import.js?v=1.12.0"></script>
 </body>
 </html>
