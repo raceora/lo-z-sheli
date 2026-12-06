@@ -200,14 +200,8 @@ async function aiSort(list){
   if(typeof aiJson!=='function'||!sb)return;
   const titles=[...new Set(list.map(x=>x.title))].slice(0,150);
   if(!titles.length)return;
-  const prompt=`Classify each calendar event title into one type for a personal planner app.
-Types: "shift" = a work shift at a job (e.g. waiter, nurse, store), "business" = work on their own business, meetings, calls, work tasks, "workout" = sport or exercise, "partner" = time with partner, family or close friends (dates, family dinners, birthdays, weddings), "other" = anything else (doctor, errands, classes, bills).
-What we know about the user: ${(state.profile||'').slice(0,800)||'(nothing yet)'}
-Titles (index: title):
-${titles.map((t,i)=>i+': '+t).join('\n')}
-Answer with ONE JSON object only, mapping index to type, like {"0":"shift","1":"other"}.`;
   try{
-    const r=await aiJson(prompt,{max_tokens:1500,kind:'chat',noRetry:true});
+    const r=await aiJson([],{max_tokens:1500,kind:'chat',noRetry:true,tpl:'sort',vars:{profile:state.profile||'',titles:titles.map((t,i)=>i+': '+t).join('\n')}});
     if(!r||typeof r!=='object')return;
     const map={};titles.forEach((t,i)=>{const v=r[i]||r[String(i)];if(TYPES[v])map[t]=v});
     list.forEach(x=>{if(map[x.title])x.type=map[x.title]});
